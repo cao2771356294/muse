@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>译界 · ProTranslate</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f1f3f5;
+      --text: #111827;
+      --text-secondary: #6b7280;
+      --border: #e5e7eb;
+      --accent: #111827;
+      --accent-text: #ffffff;
+      --danger: #ef4444;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1115;
+      --surface: #181b20;
+      --surface-alt: #22262e;
+      --text: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --border: #2c313c;
+      --accent: #f3f4f6;
+      --accent-text: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(16px + var(--safe-bottom));
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* 顶部栏 */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn:active {
+      opacity: 0.7;
+    }
+
+    /* 主容器 */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 语言与模式控制栏 */
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .lang-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .swap-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* 卡片区域 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.6;
+      font-family: inherit;
+    }
+
+    textarea::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .char-count {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      padding: 6px 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* 译文结果区 */
+    .result-text {
+      min-height: 90px;
+      font-size: 16px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .result-placeholder {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .expert-box {
+      margin-top: 8px;
+      padding: 12px;
+      background: var(--surface-alt);
+      border-radius: 10px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .expert-box.show {
+      display: block;
+    }
+
+    .expert-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* 弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      color: var(--text);
+      width: 100%;
+      max-width: 460px;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field input, .field textarea {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      min-height: auto;
+    }
+
+    .list-item {
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .list-item-content {
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .list-item-sub {
+      color: var(--text-secondary);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(24px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>译界</h1>
+      <span>ProTranslate</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openModal('glossaryModal')">术语</button>
+      <button class="icon-btn" onclick="openModal('historyModal')">历史</button>
+      <button class="icon-btn" onclick="openModal('settingsModal')">模型</button>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">深色</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="control-bar">
+      <div class="lang-group">
+        <select id="direction">
+          <option value="auto">自动互译 (中 ⇄ 英)</option>
+          <option value="zh2en">中文 → 英文</option>
+          <option value="en2zh">英文 → 中文</option>
+        </select>
+        <select id="domain">
+          <option value="通用专业">通用专业</option>
+          <option value="商务邮件">商务邮件</option>
+          <option value="软件技术">软件技术</option>
+          <option value="金融财经">金融财经</option>
+          <option value="学术论文">学术论文</option>
+          <option value="地道口语">地道口语</option>
+        </select>
+      </div>
+      <div class="mode-group">
+        <label class="toggle-label">
+          <input type="checkbox" id="expertMode" />
+          专家精译
+        </label>
+      </div>
+    </div>
+
+    <!-- 输入区 -->
+    <section class="card">
+      <textarea id="sourceText" placeholder="输入或粘贴需要翻译的中文或英文..."></textarea>
+      <div class="card-footer">
+        <span class="char-count" id="charCount">0 字</span>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="clearInput()">清空</button>
+          <button class="btn-primary" id="translateBtn" onclick="doTranslate()">翻译</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 输出区 -->
+    <section class="card">
+      <div id="resultText" class="result-text result-placeholder">译文将显示在这里</div>
+      <div id="expertBox" class="expert-box">
+        <div class="expert-title">术语解析与备选译法</div>
+        <div id="expertContent"></div>
+      </div>
+      <div class="card-footer">
+        <span class="char-count" id="modelBadge">未配置 API</span>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="speakResult()">朗读</button>
+          <button class="btn-ghost" onclick="copyResult()">复制</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 模型设置弹窗 -->
+  <div class="modal-backdrop" id="settingsModal" onclick="closeOnBackdrop(event, 'settingsModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>模型与 API 配置</h2>
+        <button class="btn-ghost" onclick="closeModal('settingsModal')">关闭</button>
+      </div>
+      <div class="field">
+        <label>快速预设（OpenAI 兼容格式）</label>
+        <select id="presetSelect" onchange="applyPreset()">
+          <option value="custom">自定义配置</option>
+          <option value="deepseek">DeepSeek (deepseek-chat)</option>
+          <option value="qwen">通义千问 (qwen-plus)</option>
+          <option value="kimi">Kimi / Moonshot (moonshot-v1-8k)</option>
+          <option value="siliconflow">硅基流动 (DeepSeek-V3)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>API Base URL</label>
+        <input type="text" id="apiBase" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="field">
+        <label>模型名称 (Model)</label>
+        <input type="text" id="apiModel" placeholder="deepseek-chat" />
+      </div>
+      <div class="field">
+        <label>API Key</label>
+        <input type="password" id="apiKey" placeholder="sk-..." />
+      </div>
+      <button class="btn-primary" onclick="saveSettings()">保存配置</button>
+    </div>
+  </div>
+
+  <!-- 术语表弹窗 -->
+  <div class="modal-backdrop" id="glossaryModal" onclick="closeOnBackdrop(event, 'glossaryModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>专业术语表</h2>
+        <button class="btn-ghost" onclick="closeModal('glossaryModal')">关闭</button>
+      </div>
+      <div class="field">
+        <label>添加术语（自动注入翻译指令）</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="termSrc" placeholder="原文，如：流动性" style="flex:1;" />
+          <input type="text" id="termTgt" placeholder="译文，如：Liquidity" style="flex:1;" />
+          <button class="btn-primary" style="padding:8px 12px;" onclick="addTerm()">添加</button>
+        </div>
+      </div>
+      <div id="glossaryList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- 历史记录弹窗 -->
+  <div class="modal-backdrop" id="historyModal" onclick="closeOnBackdrop(event, 'historyModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>翻译历史</h2>
+        <div>
+          <button class="btn-ghost" style="color:var(--danger);" onclick="clearHistory()">清空</button>
+          <button class="btn-ghost" onclick="closeModal('historyModal')">关闭</button>
+        </div>
+      </div>
+      <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      deepseek: { base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+      qwen: { base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+      kimi: { base: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+      siliconflow: { base: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3' }
+    };
+
+    let state = {
+      apiBase: localStorage.getItem('pt_apiBase') || 'https://api.deepseek.com/v1',
+      apiModel: localStorage.getItem('pt_apiModel') || 'deepseek-chat',
+      apiKey: localStorage.getItem('pt_apiKey') || '',
+      theme: localStorage.getItem('pt_theme') || 'light',
+      glossary: JSON.parse(localStorage.getItem('pt_glossary') || '[]'),
+      history: JSON.parse(localStorage.getItem('pt_history') || '[]'),
+      lastResult: ''
+    };
+
+    // 初始化
+    function init() {
+      applyTheme(state.theme);
+      document.getElementById('apiBase').value = state.apiBase;
+      document.getElementById('apiModel').value = state.apiModel;
+      document.getElementById('apiKey').value = state.apiKey;
+      updateModelBadge();
+      renderGlossary();
+      renderHistory();
+
+      document.getElementById('sourceText').addEventListener('input', (e) => {
+        document.getElementById('charCount').textContent = `${e.target.value.length} 字`;
+      });
+
+      // 安卓 5+App 物理返回键防误触处理
+      document.addEventListener('plusready', function () {
+        let backFirst = null;
+        plus.key.addEventListener('backbutton', function () {
+          const openModalEl = document.querySelector('.modal-backdrop.open');
+          if (openModalEl) {
+            openModalEl.classList.remove('open');
+            return;
+          }
+          if (!backFirst) {
+            backFirst = Date.now();
+            showToast('再按一次退出译界');
+            setTimeout(() => { backFirst = null; }, 2000);
+          } else if (Date.now() - backFirst < 2000) {
+            plus.runtime.quit();
+          }
+        });
+      });
+    }
+
+    function updateModelBadge() {
+      const badge = document.getElementById('modelBadge');
+      badge.textContent = state.apiKey ? `当前模型：${state.apiModel}` : '请先点击右上角「模型」配置 API Key';
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('themeBtn').textContent = theme === 'dark' ? '浅色' : '深色';
+      localStorage.setItem('pt_theme', theme);
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(state.theme);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function closeOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function applyPreset() {
+      const val = document.getElementById('presetSelect').value;
+      if (PRESETS[val]) {
+        document.getElementById('apiBase').value = PRESETS[val].base;
+        document.getElementById('apiModel').value = PRESETS[val].model;
+      }
+    }
+
+    function saveSettings() {
+      state.apiBase = document.getElementById('apiBase').value.trim().replace(/\/+$/, '');
+      state.apiModel = document.getElementById('apiModel').value.trim();
+      state.apiKey = document.getElementById('apiKey').value.trim();
+      localStorage.setItem('pt_apiBase', state.apiBase);
+      localStorage.setItem('pt_apiModel', state.apiModel);
+      localStorage.setItem('pt_apiKey', state.apiKey);
+      updateModelBadge();
+      closeModal('settingsModal');
+      showToast('配置已保存');
+    }
+
+    function clearInput() {
+      document.getElementById('sourceText').value = '';
+      document.getElementById('charCount').textContent = '0 字';
+    }
+
+    async function doTranslate() {
+      const text = document.getElementById('sourceText').value.trim();
+      if (!text) return showToast('请输入需要翻译的内容');
+      if (!state.apiKey) {
+        openModal('settingsModal');
+        return showToast('请先填入 API Key');
+      }
+
+      const direction = document.getElementById('direction').value;
+      const domain = document.getElementById('domain').value;
+      const expert = document.getElementById('expertMode').checked;
+      const btn = document.getElementById('translateBtn');
+      const resultEl = document.getElementById('resultText');
+      const expertBox = document.getElementById('expertBox');
+      const expertContent = document.getElementById('expertContent');
+
+      const dirRule = direction === 'zh2en'
+        ? '将中文翻译为地道英文。'
+        : direction === 'en2zh'
+        ? '将英文翻译为地道中文。'
+        : '自动识别语言：若为中文则译为英文，若为英文则译为中文。';
+
+      const glossaryRule = state.glossary.length
+        ? `
+强制术语对照：
+${state.glossary.map(g => `- ${g.src} => ${g.tgt}`).join('
+')}`
+        : '';
+
+      const formatRule = expert
+        ? `
+输出格式要求：
+第一部分仅输出最终译文。
+然后另起一行输出分隔符：===EXPERT===
+第二部分简明列出：1. 关键术语/语境处理说明；2. 1-2 个不同语气的备选地道译法。`
+        : `
+仅输出最终译文，不要包含任何解释、前缀或引号。`;
+
+      const systemPrompt = `你是一位精通「${domain}」领域的高级中英双语翻译专家。${dirRule}确保信、达、雅且符合行业表达习惯。${glossaryRule}${formatRule}`;
+
+      btn.disabled = true;
+      btn.textContent = '翻译中...';
+      resultEl.classList.remove('result-placeholder');
+      resultEl.textContent = '正在调用 AI 翻译...';
+      expertBox.classList.remove('show');
+
+      try {
+        const res = await fetch(`${state.apiBase}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${state.apiKey}`
+          },
+          body: JSON.stringify({
+            model: state.apiModel,
+            temperature: 0.3,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: text }
+            ]
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+        }
+
+        const data = await res.json();
+        const raw = data.choices?.[0]?.message?.content?.trim() || '';
+        if (!raw) throw new Error('模型返回内容为空');
+
+        if (expert && raw.includes('===EXPERT===')) {
+          const [mainTrans, notes] = raw.split('===EXPERT===');
+          state.lastResult = mainTrans.trim();
+          resultEl.textContent = state.lastResult;
+          expertContent.textContent = notes.trim();
+          expertBox.classList.add('show');
+        } else {
+          state.lastResult = raw;
+          resultEl.textContent = raw;
+        }
+
+        saveHistory(text, state.lastResult, domain);
+      } catch (err) {
+        resultEl.textContent = `翻译失败：${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '翻译';
+      }
+    }
+
+    function copyResult() {
+      if (!state.lastResult) return showToast('暂无可复制的译文');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(state.lastResult).then(() => showToast('已复制译文'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = state.lastResult;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制译文');
+      }
+    }
+
+    function speakResult() {
+      if (!state.lastResult) return showToast('暂无可朗读的译文');
+      if (!('speechSynthesis' in window)) return showToast('当前设备不支持语音朗读');
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(state.lastResult);
+      utter.lang = /[一-龥]/.test(state.lastResult) ? 'zh-CN' : 'en-US';
+      window.speechSynthesis.speak(utter);
+    }
+
+    // 术语表逻辑
+    function addTerm() {
+      const src = document.getElementById('termSrc').value.trim();
+      const tgt = document.getElementById('termTgt').value.trim();
+      if (!src || !tgt) return showToast('请填写完整术语');
+      state.glossary.unshift({ src, tgt });
+      localStorage.setItem('pt_glossary', JSON.stringify(state.glossary));
+      document.getElementById('termSrc').value = '';
+      document.getElementById('termTgt').value = '';
+      renderGlossary();
+    }
+
+    function removeTerm(index) {
+      state.glossary.splice(index, 1);
+      localStorage.setItem('pt_glossary', JSON.stringify(state.glossary));
+      renderGlossary();
+    }
+
+    function renderGlossary() {
+      const el = document.getElementById('glossaryList');
+      if (!state.glossary.length) {
+        el.innerHTML = '<div style="font-size:13px;color:var(--text-secondary);">暂无自定义术语</div>';
+        return;
+      }
+      el.innerHTML = state.glossary.map((g, i) => `
+        <div class="list-item">
+          <div class="list-item-content"><strong>${escapeHtml(g.src)}</strong> → ${escapeHtml(g.tgt)}</div>
+          <button class="btn-ghost" style="color:var(--danger);padding:0 4px;" onclick="removeTerm(${i})">删除</button>
+        </div>
+      `).join('');
+    }
+
+    // 历史记录逻辑
+    function saveHistory(src, tgt, domain) {
+      state.history.unshift({ src, tgt, domain, time: new Date().toLocaleTimeString() });
+      if (state.history.length > 30) state.history.pop();
+      localStorage.setItem('pt_history', JSON.stringify(state.history));
+      renderHistory();
+    }
+
+    function clearHistory() {
+      state.history = [];
+      localStorage.removeItem('pt_history');
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('historyList');
+      if (!state.history.length) {
+        el.innerHTML = '<div style="font-size:13px;color:var(--text-secondary);">暂无翻译历史</div>';
+        return;
+      }
+      el.innerHTML = state.history.map((h) => `
+        <div class="list-item">
+          <div class="list-item-content">
+            <div>${escapeHtml(h.src)}</div>
+            <div class="list-item-sub">${escapeHtml(h.tgt)}</div>
+            <div class="list-item-sub">${h.domain} · ${h.time}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
