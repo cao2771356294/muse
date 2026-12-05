@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*; frame-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>译界 · ProTranslate</title>
   <style>
     :root {
@@ -464,8 +465,10 @@
         <button class="btn-ghost" onclick="closeModal('settingsModal')">关闭</button>
       </div>
       <div class="field">
-        <label>快速预设（OpenAI 兼容格式）</label>
+        <label>翻译服务</label>
         <select id="presetSelect" onchange="applyPreset()">
+          <option value="local">本地模型（OPUS-MT，免费）</option>
+          <option value="free">在线翻译（MyMemory 免费额度）</option>
           <option value="custom">自定义配置</option>
           <option value="deepseek">DeepSeek (deepseek-chat)</option>
           <option value="qwen">通义千问 (qwen-plus)</option>
@@ -473,6 +476,9 @@
           <option value="siliconflow">硅基流动 (DeepSeek-V3)</option>
         </select>
       </div>
+      <p id="localDetails" class="char-count">免费中英互译，无需账号或 API Key。首次使用每个方向会下载约 113 MB 模型，建议使用 Wi-Fi。译文在浏览器内生成。</p>
+      <p id="freeDetails" class="char-count">免注册和 API Key。原文会发送给 MyMemory，每次最多 500 字节，有免费额度限制。专家精译、领域和术语表适用于 AI 模式。</p>
+      <div id="apiFields">
       <div class="field">
         <label>API Base URL</label>
         <input type="text" id="apiBase" placeholder="https://api.deepseek.com/v1" />
@@ -484,6 +490,7 @@
       <div class="field">
         <label>API Key</label>
         <input type="password" id="apiKey" placeholder="sk-..." />
+      </div>
       </div>
       <button class="btn-primary" onclick="saveSettings()">保存配置</button>
     </div>
@@ -533,6 +540,7 @@
     };
 
     let state = {
+      service: localStorage.getItem('pt_service') || (localStorage.getItem('pt_apiKey') ? 'custom' : 'local'),
       apiBase: localStorage.getItem('pt_apiBase') || 'https://api.deepseek.com/v1',
       apiModel: localStorage.getItem('pt_apiModel') || 'deepseek-chat',
       apiKey: localStorage.getItem('pt_apiKey') || '',
@@ -545,6 +553,8 @@
     // 初始化
     function init() {
       applyTheme(state.theme);
+      document.getElementById('presetSelect').value = state.service;
+      updateServiceFields();
       document.getElementById('apiBase').value = state.apiBase;
       document.getElementById('apiModel').value = state.apiModel;
       document.getElementById('apiKey').value = state.apiKey;
@@ -556,29 +566,15 @@
         document.getElementById('charCount').textContent = `${e.target.value.length} 字`;
       });
 
-      // 安卓 5+App 物理返回键防误触处理
-      document.addEventListener('plusready', function () {
-        let backFirst = null;
-        plus.key.addEventListener('backbutton', function () {
-          const openModalEl = document.querySelector('.modal-backdrop.open');
-          if (openModalEl) {
-            openModalEl.classList.remove('open');
-            return;
-          }
-          if (!backFirst) {
-            backFirst = Date.now();
-            showToast('再按一次退出译界');
-            setTimeout(() => { backFirst = null; }, 2000);
-          } else if (Date.now() - backFirst < 2000) {
-            plus.runtime.quit();
-          }
-        });
-      });
     }
 
     function updateModelBadge() {
       const badge = document.getElementById('modelBadge');
-      badge.textContent = state.apiKey ? `当前模型：${state.apiModel}` : '请先点击右上角「模型」配置 API Key';
+      const free = state.service === 'free';
+      const local = state.service === 'local';
+      document.getElementById('domain').disabled = free || local;
+      document.getElementById('expertMode').disabled = free || local;
+      badge.textContent = local ? '本地模型 · OPUS-MT' : free ? '免费翻译 · MyMemory' : state.apiKey ? `当前模型：${state.apiModel}` : '请先点击右上角「模型」配置 API Key';
     }
 
     function applyTheme(theme) {
@@ -604,7 +600,17 @@
       if (e.target.id === id) closeModal(id);
     }
 
+    function updateServiceFields() {
+      const service = document.getElementById('presetSelect').value;
+      const free = service === 'free';
+      const local = service === 'local';
+      document.getElementById('apiFields').hidden = free || local;
+      document.getElementById('localDetails').hidden = !local;
+      document.getElementById('freeDetails').hidden = !free;
+    }
+
     function applyPreset() {
+      updateServiceFields();
       const val = document.getElementById('presetSelect').value;
       if (PRESETS[val]) {
         document.getElementById('apiBase').value = PRESETS[val].base;
@@ -613,6 +619,8 @@
     }
 
     function saveSettings() {
+      state.service = document.getElementById('presetSelect').value;
+      localStorage.setItem('pt_service', state.service);
       state.apiBase = document.getElementById('apiBase').value.trim().replace(/\/+$/, '');
       state.apiModel = document.getElementById('apiModel').value.trim();
       state.apiKey = document.getElementById('apiKey').value.trim();
@@ -632,14 +640,23 @@
     async function doTranslate() {
       const text = document.getElementById('sourceText').value.trim();
       if (!text) return showToast('请输入需要翻译的内容');
-      if (!state.apiKey) {
+      const free = state.service === 'free';
+      const local = state.service === 'local';
+      const ai = !free && !local;
+      if (local && Array.from(text).length > 300) {
+        return showToast('本地模型每次最多 300 字，请分段翻译');
+      }
+      if (free && new TextEncoder().encode(text).length > 500) {
+        return showToast('免费翻译每次最多 500 字节，请分段翻译');
+      }
+      if (ai && !state.apiKey) {
         openModal('settingsModal');
         return showToast('请先填入 API Key');
       }
 
       const direction = document.getElementById('direction').value;
-      const domain = document.getElementById('domain').value;
-      const expert = document.getElementById('expertMode').checked;
+      const domain = local ? '本地翻译' : free ? '免费在线翻译' : document.getElementById('domain').value;
+      const expert = ai && document.getElementById('expertMode').checked;
       const btn = document.getElementById('translateBtn');
       const resultEl = document.getElementById('resultText');
       const expertBox = document.getElementById('expertBox');
@@ -654,8 +671,7 @@
       const glossaryRule = state.glossary.length
         ? `
 强制术语对照：
-${state.glossary.map(g => `- ${g.src} => ${g.tgt}`).join('
-')}`
+${state.glossary.map(g => `- ${g.src} => ${g.tgt}`).join('\n')}`
         : '';
 
       const formatRule = expert
@@ -672,33 +688,40 @@ ${state.glossary.map(g => `- ${g.src} => ${g.tgt}`).join('
       btn.disabled = true;
       btn.textContent = '翻译中...';
       resultEl.classList.remove('result-placeholder');
-      resultEl.textContent = '正在调用 AI 翻译...';
+      state.lastResult = '';
+      resultEl.textContent = '正在翻译...';
       expertBox.classList.remove('show');
 
       try {
-        const res = await fetch(`${state.apiBase}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${state.apiKey}`
-          },
-          body: JSON.stringify({
-            model: state.apiModel,
-            temperature: 0.3,
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: text }
-            ]
-          })
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+        const chineseSource = direction === 'zh2en' ||
+          (direction === 'auto' && /[㐀-鿿]/.test(text));
+        let translation;
+        if (local) {
+          resultEl.textContent = '正在准备模型，首次使用需下载约 113 MB…';
+          translation = await translateLocally(text, chineseSource, resultEl);
+        } else if (free) {
+          translation = await translateWithMyMemory(text, chineseSource);
+        } else {
+          const response = await fetch(state.apiBase + '/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + state.apiKey
+            },
+            body: JSON.stringify({
+              model: state.apiModel,
+              temperature: 0.3,
+              messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: text }
+              ]
+            })
+          });
+          if (!response.ok) throw new Error('模型服务返回 HTTP ' + response.status);
+          const data = await response.json();
+          translation = data.choices?.[0]?.message?.content;
         }
-
-        const data = await res.json();
-        const raw = data.choices?.[0]?.message?.content?.trim() || '';
+        const raw = translation?.trim() || '';
         if (!raw) throw new Error('模型返回内容为空');
 
         if (expert && raw.includes('===EXPERT===')) {
@@ -721,18 +744,69 @@ ${state.glossary.map(g => `- ${g.src} => ${g.tgt}`).join('
       }
     }
 
-    function copyResult() {
+    let modelWorker;
+
+    function translateLocally(text, chineseSource, resultEl) {
+      if (!modelWorker) {
+        modelWorker = new Worker('./translation-worker.js', { type: 'module' });
+      }
+      return new Promise((resolve, reject) => {
+        let timer;
+        const resetTimeout = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            modelWorker.terminate();
+            modelWorker = null;
+            reject(new Error('模型加载或翻译超时，请重试，或在「模型」中切换到免费在线翻译。'));
+          }, 180000);
+        };
+        modelWorker.onmessage = ({ data }) => {
+          if (data.status === 'loading') {
+            resetTimeout();
+            return;
+          }
+          if (data.status === 'translating') {
+            resultEl.textContent = '正在浏览器内翻译…';
+            resetTimeout();
+            return;
+          }
+          clearTimeout(timer);
+          if (data.error) reject(new Error(data.error));
+          else resolve(data.translation);
+        };
+        modelWorker.onerror = () => {
+          clearTimeout(timer);
+          modelWorker.terminate();
+          modelWorker = null;
+          reject(new Error('无法启动本地模型，请使用新版浏览器，或在「模型」中切换到免费在线翻译。'));
+        };
+        resetTimeout();
+        modelWorker.postMessage({ text, chineseSource });
+      });
+    }
+
+    async function translateWithMyMemory(text, chineseSource) {
+      const url = new URL('https://api.mymemory.translated.net/get');
+      url.searchParams.set('q', text);
+      url.searchParams.set('langpair', chineseSource ? 'zh-CN|en' : 'en|zh-CN');
+      const response = await fetch(url, { signal: AbortSignal.timeout(25000) });
+      if (response.status === 429) throw new Error('免费请求过多，请稍后再试');
+      if (!response.ok) throw new Error('免费在线翻译暂不可用');
+      const data = await response.json();
+      if (data.quotaFinished || Number(data.responseStatus) === 429) {
+        throw new Error('免费额度已用完，请稍后再试');
+      }
+      if (Number(data.responseStatus) !== 200) throw new Error('免费在线翻译暂不可用');
+      return data.responseData?.translatedText;
+    }
+
+    async function copyResult() {
       if (!state.lastResult) return showToast('暂无可复制的译文');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(state.lastResult).then(() => showToast('已复制译文'));
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = state.lastResult;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
+      try {
+        await navigator.clipboard.writeText(state.lastResult);
         showToast('已复制译文');
+      } catch {
+        showToast('复制失败，请长按译文手动复制');
       }
     }
 
@@ -741,7 +815,7 @@ ${state.glossary.map(g => `- ${g.src} => ${g.tgt}`).join('
       if (!('speechSynthesis' in window)) return showToast('当前设备不支持语音朗读');
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(state.lastResult);
-      utter.lang = /[一-龥]/.test(state.lastResult) ? 'zh-CN' : 'en-US';
+      utter.lang = /[㐀-鿿]/.test(state.lastResult) ? 'zh-CN' : 'en-US';
       window.speechSynthesis.speak(utter);
     }
 
@@ -802,7 +876,7 @@ ${state.glossary.map(g => `- ${g.src} => ${g.tgt}`).join('
           <div class="list-item-content">
             <div>${escapeHtml(h.src)}</div>
             <div class="list-item-sub">${escapeHtml(h.tgt)}</div>
-            <div class="list-item-sub">${h.domain} · ${h.time}</div>
+            <div class="list-item-sub">${escapeHtml(h.domain)} · ${escapeHtml(h.time)}</div>
           </div>
         </div>
       `).join('');
