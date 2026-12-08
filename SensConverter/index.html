@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS2 ↔ 瓦罗兰特灵敏度换算器</title>
+  <style>
+    /* ========================================================================
+       1. 设计令牌：极简瑞士 / 精密仪器 Bento 风格（浅色默认 & 暗黑主题）
+       ======================================================================== */
+    :root {
+      --bg-page: #F5F5F3;
+      --bg-card: #FFFFFF;
+      --bg-sub: #F8F8F6;
+      --bg-control: #EFEFED;
+      --bg-control-hover: #E5E5E0;
+      --border: #E5E5E0;
+      --border-strong: #D4D4CE;
+      --text-main: #111110;
+      --text-sub: #575753;
+      --text-muted: #8A8A84;
+      --accent-green: #059669;
+      --accent-green-soft: rgba(5, 150, 105, 0.10);
+      --accent-green-track: rgba(5, 150, 105, 0.22);
+      --accent-coral: #E11D48;
+      --accent-coral-soft: rgba(225, 29, 72, 0.09);
+      --track-bg: #EFEFED;
+      --track-360-fill: rgba(100, 116, 139, 0.18);
+      --track-360-line: #64748B;
+      --pro-band: rgba(5, 150, 105, 0.14);
+      --btn-dark-bg: #111110;
+      --btn-dark-text: #FFFFFF;
+      --shadow-sm: 0 1px 2px rgba(17, 17, 16, 0.04);
+      --radius-card: 16px;
+      --radius-sub: 12px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0E0E10;
+      --bg-card: #18181B;
+      --bg-sub: #121215;
+      --bg-control: #222226;
+      --bg-control-hover: #2C2C31;
+      --border: #27272A;
+      --border-strong: #3F3F46;
+      --text-main: #F4F4F5;
+      --text-sub: #A1A1AA;
+      --text-muted: #71717A;
+      --accent-green: #10B981;
+      --accent-green-soft: rgba(16, 185, 129, 0.14);
+      --accent-green-track: rgba(16, 185, 129, 0.28);
+      --accent-coral: #FB7185;
+      --accent-coral-soft: rgba(251, 113, 133, 0.13);
+      --track-bg: #222226;
+      --track-360-fill: rgba(148, 163, 184, 0.22);
+      --track-360-line: #94A3B8;
+      --pro-band: rgba(16, 185, 129, 0.18);
+      --btn-dark-bg: #F4F4F5;
+      --btn-dark-text: #111110;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+    }
+
+    /* ========================================================================
+       2. 基础重置与排版规范
+       ======================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 18px 14px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .app-shell {
+        padding: 28px 20px 88px;
+        gap: 16px;
+      }
+    }
+
+    /* ========================================================================
+       3. 顶栏与双向模式切换
+       ======================================================================== */
+    .top-header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 2px 2px 4px;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(18px, 4.8vw, 22px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .theme-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .theme-btn:hover {
+      background: var(--bg-control);
+    }
+
+    .theme-btn svg {
+      width: 17px;
+      height: 17px;
+      display: block;
+    }
+
+    /* 分段式双向模式切换开关 */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      background: var(--bg-control);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      width: 100%;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn.active.is-val {
+      color: var(--accent-coral);
+    }
+
+    /* ========================================================================
+       4. 通用 Bento 卡片
+       ======================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-sm);
+      padding: 16px;
+      min-width: 0;
+      max-width: 100%;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    @media (min-width: 768px) {
+      .card {
+        padding: 20px 22px;
+      }
+    }
+
+    /* ========================================================================
+       5. 高触感精密参数输入卡
+       ======================================================================== */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .controls-grid > * {
+      min-width: 0;
+    }
+
+    @media (min-width: 768px) {
+      .controls-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 20px;
+      }
+      .control-full {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .field-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      margin-bottom: 8px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .field-note {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .input-shell {
+      display: flex;
+      align-items: center;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      min-width: 0;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .input-shell:focus-within {
+      border-color: var(--text-main);
+      box-shadow: 0 0 0 2px var(--bg-control);
+    }
+
+    .precision-input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 18px;
+      font-weight: 700;
+      padding: 10px 12px;
+      outline: none;
+      text-align: center;
+    }
+
+    .precision-input.align-left {
+      text-align: left;
+    }
+
+    /* 隐藏原生数字输入框上下箭头 */
+    .precision-input::-webkit-outer-spin-button,
+    .precision-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .precision-input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .step-btn {
+      width: 42px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.14s ease;
+    }
+
+    .step-btn:hover {
+      background: var(--bg-control);
+    }
+
+    .step-btn:active {
+      background: var(--bg-control-hover);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--bg-control);
+      color: var(--text-main);
+    }
+
+    .chip-btn.active {
+      background: var(--btn-dark-bg);
+      border-color: var(--btn-dark-bg);
+      color: var(--btn-dark-text);
+    }
+
+    /* 分段式画面比例选择器 */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      background: var(--bg-control);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 9px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .seg-main {
+      font-size: clamp(11px, 3vw, 13px);
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seg-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .seg-btn.active .seg-sub {
+      color: var(--accent-coral);
+    }
+
+    /* ========================================================================
+       6. 双方案换算结果卡片
+       ======================================================================== */
+    .results-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .results-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+
+    .result-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .result-card-primary {
+      border-color: var(--accent-green);
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .badge-green {
+      background: var(--accent-green-soft);
+      color: var(--accent-green);
+    }
+
+    .badge-neutral {
+      background: var(--bg-control);
+      color: var(--text-sub);
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: var(--bg-control);
+    }
+
+    .copy-btn.copied {
+      background: var(--accent-green-soft);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .result-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .result-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .result-num-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .result-figure {
+      font-size: clamp(2rem, 9.5vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text-main);
+    }
+
+    .round-chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      background: var(--bg-control);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .result-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.55;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ========================================================================
+       7. 物理手感与精密标尺鼠标垫可视化卡
+       ======================================================================== */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .tier-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-green);
+      background: var(--accent-green-soft);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .metrics-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .metric-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sub);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .metric-unit {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    /* 精密标尺鼠标垫面板 */
+    .ruler-panel {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sub);
+      padding: 14px;
+    }
+
+    .ruler-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ruler-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .pad-switch {
+      display: inline-flex;
+      background: var(--bg-control);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .pad-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .pad-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 纯视觉进度轨道（内部绝不放置文字） */
+    .ruler-track {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      background: var(--track-bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+
+    /* 职业选手常见区间高亮带（28~52 cm） */
+    .track-pro-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--pro-band);
+      border-left: 1px dashed var(--accent-green);
+      border-right: 1px dashed var(--accent-green);
+      pointer-events: none;
+    }
+
+    .track-360 {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--track-360-fill);
+      border-right: 2px dashed var(--track-360-line);
+      transition: width 0.22s ease;
+    }
+
+    .track-180 {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--accent-green-track);
+      border-right: 2px solid var(--accent-green);
+      transition: width 0.22s ease;
+    }
+
+    /* 轨道正下方独立刻度尺行 */
+    .ruler-ticks {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* 底部双列图例 */
+    .ruler-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .legend-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .legend-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-green {
+      background: var(--accent-green);
+    }
+
+    .dot-slate {
+      background: var(--track-360-line);
+    }
+
+    .legend-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .legend-over {
+      color: var(--accent-coral);
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    .pro-range {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .pro-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pro-range.in-range {
+      color: var(--text-sub);
+    }
+
+    .pro-range.in-range .pro-dot {
+      background: var(--accent-green);
+      box-shadow: 0 0 0 3px var(--accent-green-soft);
+    }
+
+    /* ========================================================================
+       8. 瓦罗兰特开镜灵敏度倍率参考卡
+       ======================================================================== */
+    .zoom-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .zoom-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .zoom-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sub);
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    .zoom-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .zoom-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .zoom-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.4;
+    }
+
+    /* ========================================================================
+       9. 复制成功 Toast 轻提示
+       ======================================================================== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 16px);
+      background: var(--btn-dark-bg);
+      color: var(--btn-dark-text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. 顶栏与双向模式切换 -->
+    <header class="top-header">
+      <div class="top-row">
+        <div class="brand">
+          <h1 class="brand-title">CS2 ↔ 瓦罗兰特灵敏度换算器</h1>
+          <span class="brand-sub num">底层视角转向比：0.022 / 0.07 ≈ 3.1818</span>
+        </div>
+
+        <button type="button" class="theme-btn" id="btnTheme" aria-label="切换浅色或暗黑主题" title="切换主题">
+          <!-- 太阳图标（暗黑模式下显示） -->
+          <svg id="iconSun" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <!-- 月亮图标（浅色模式下显示） -->
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="换算方向">
+        <button type="button" class="mode-btn active" id="btnModeCs" role="tab" aria-selected="true">CS2→ 瓦罗兰特</button>
+        <button type="button" class="mode-btn" id="btnModeVal" role="tab" aria-selected="false">瓦罗兰特 → CS2</button>
+      </div>
+    </header>
+
+    <!-- 2. 高触感精密参数输入卡 -->
+    <section class="card" aria-label="参数设置">
+      <div class="controls-grid">
+        <!-- 鼠标 DPI -->
+        <div>
+          <div class="field-head">
+            <label class="field-label" for="dpiInput">鼠标 DPI</label>
+            <span class="field-note">两款游戏保持一致</span>
+          </div>
+          <div class="input-shell">
+            <input type="number" id="dpiInput" class="precision-input align-left num" value="1600" min="50" max="32000" step="50" inputmode="decimal" />
+          </div>
+          <div class="chip-row" id="dpiChips">
+            <button type="button" class="chip-btn num" data-dpi="400">400</button>
+            <button type="button" class="chip-btn num" data-dpi="800">800</button>
+            <button type="button" class="chip-btn num active" data-dpi="1600">1600</button>
+            <button type="button" class="chip-btn num" data-dpi="3200">3200</button>
+          </div>
+        </div>
+
+        <!-- 游戏内灵敏度 -->
+        <div>
+          <div class="field-head">
+            <label class="field-label" for="sensInput" id="sensLabel">CS2 / CS:GO 游戏内灵敏度</label>
+            <span class="field-note" id="stepHint">步长 ±0.05</span>
+          </div>
+          <div class="input-shell">
+            <button type="button" class="step-btn" id="btnStepDown" aria-label="减少灵敏度">−</button>
+            <input type="number" id="sensInput" class="precision-input num" value="0.75" min="0.001" max="50" step="0.01" inputmode="decimal" />
+            <button type="button" class="step-btn" id="btnStepUp" aria-label="增加灵敏度">+</button>
+          </div>
+          <div class="chip-row" id="sensChips"></div>
+        </div>
+
+        <!-- CS 画面比例选择器 -->
+        <div class="control-full">
+          <div class="field-head">
+            <span class="field-label">CS 画面比例</span>
+            <span class="field-note">瓦罗兰特锁死 103° FOV</span>
+          </div>
+          <div class="segmented" id="aspectControl" role="radiogroup" aria-label="CS 画面比例">
+            <button type="button" class="seg-btn" data-aspect="16:9">
+              <span class="seg-main">16:9 原生</span>
+              <span class="seg-sub num">×1.000</span>
+            </button>
+            <button type="button" class="seg-btn active" data-aspect="16:10">
+              <span class="seg-main">16:10 拉伸</span>
+              <span class="seg-sub num">×1.111</span>
+            </button>
+            <button type="button" class="seg-btn" data-aspect="4:3">
+              <span class="seg-main">4:3 拉伸</span>
+              <span class="seg-sub num">×1.333</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 双方案换算结果卡片 -->
+    <section class="results-grid" aria-label="换算结果">
+      <!-- 方案一主卡片 -->
+      <article class="card result-card result-card-primary">
+        <div class="result-body">
+          <div class="result-top">
+            <span class="badge badge-green">推荐 · 方案一</span>
+            <button type="button" class="copy-btn" id="copyPlan1" data-copy="0.236">复制</button>
+          </div>
+          <h2 class="result-title" id="plan1Title">瓦罗兰特 · 物理肌肉记忆对齐</h2>
+          <div class="result-num-row">
+            <span class="result-figure num" id="plan1Val">0.236</span>
+            <span class="round-chip num" id="plan1Round">常规填 0.235</span>
+          </div>
+        </div>
+        <p class="result-desc">
+          360° 物理转身距离完全一致，完整保留手腕与小臂的定位肌肉记忆。
+        </p>
+      </article>
+
+      <!-- 方案二卡片 -->
+      <article class="card result-card">
+        <div class="result-body">
+          <div class="result-top">
+            <span class="badge badge-neutral">方案二 · 视觉流速补偿</span>
+            <button type="button" class="copy-btn" id="copyPlan2" data-copy="0.262">复制</button>
+          </div>
+          <h2 class="result-title">横向视觉流速补偿</h2>
+          <div class="result-num-row">
+            <span class="result-figure num" id="plan2Val">0.262</span>
+            <span class="round-chip num" id="plan2Round">常规填 0.26</span>
+          </div>
+        </div>
+        <p class="result-desc" id="plan2Desc">
+          按 16:10 拉伸系数（×1.111）补偿横向像素飞掠速度，画面滑动感贴近 CS 拉伸，但大幅度转身角度会偏大。
+        </p>
+      </article>
+    </section>
+
+    <!-- 4. 物理手感与精密标尺鼠标垫可视化卡 -->
+    <section class="card" aria-label="物理手感与鼠标垫参照">
+      <div class="section-head">
+        <h2 class="section-title">物理手感度量（基于方案一）</h2>
+        <span class="tier-pill" id="tierPill">中敏 · 兼顾转身与微调</span>
+      </div>
+
+      <!-- 四宫格精密数据指标 -->
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-label">CS2 / CS:GO eDPI</span>
+          <span class="metric-val num" id="csEdpi">1200</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">瓦罗兰特 eDPI</span>
+          <span class="metric-val num" id="valEdpi">377</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">360° 转身距离</span>
+          <span class="metric-val num"><span id="cm360">34.6</span><span class="metric-unit">cm</span></span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">180° 转身距离</span>
+          <span class="metric-val num"><span id="cm180">17.3</span><span class="metric-unit">cm</span></span>
+        </div>
+      </div>
+
+      <!-- 精密标尺风鼠标垫滑动占用参照 -->
+      <div class="ruler-panel">
+        <div class="ruler-head">
+          <span class="ruler-title">鼠标垫滑动占用参照</span>
+          <div class="pad-switch" id="padSwitch" role="radiogroup" aria-label="鼠标垫宽度">
+            <button type="button" class="pad-btn num active" data-pad="45">45cm 标准</button>
+            <button type="button" class="pad-btn num" data-pad="50">50cm 大号</button>
+          </div>
+        </div>
+
+        <!-- 纯视觉进度轨道（内部无任何文字） -->
+        <div class="ruler-track" aria-hidden="true">
+          <div class="track-pro-band" id="trackProBand"></div>
+          <div class="track-360" id="track360" style="width: 76.9%;"></div>
+          <div class="track-180" id="track180" style="width: 38.4%;"></div>
+        </div>
+
+        <!-- 轨道下方独立标尺刻度 -->
+        <div class="ruler-ticks num" id="rulerTicks">
+          <span>0 cm</span>
+          <span>22.5 cm</span>
+          <span>45 cm</span>
+        </div>
+
+        <!-- 双列图例 -->
+        <div class="ruler-legend">
+          <div class="legend-card">
+            <div class="legend-top">
+              <span class="dot dot-green"></span>
+              <span>180° 背闪转身</span>
+            </div>
+            <div class="legend-val num" id="legend180">17.3 cm (38%)</div>
+          </div>
+          <div class="legend-card">
+            <div class="legend-top">
+              <span class="dot dot-slate"></span>
+              <span>360° 完整一圈</span>
+            </div>
+            <div class="legend-val num" id="legend360">34.6 cm (77%)</div>
+          </div>
+        </div>
+
+        <div class="pro-range in-range" id="proRange">
+          <span class="pro-dot"></span>
+          <span class="num">职业选手常见区间：28 ~ 52 cm / 360°</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 瓦罗兰特开镜灵敏度倍率参考卡 -->
+    <section class="card" aria-label="瓦罗兰特开镜灵敏度倍率参考">
+      <h2 class="zoom-title">瓦罗兰特 · 开镜灵敏度倍率参考</h2>
+      <div class="zoom-list">
+        <div class="zoom-row">
+          <div class="zoom-info">
+            <span class="zoom-val num">1.0</span>
+            <span class="zoom-desc">默认推荐 · 与腰射手感完全一致</span>
+          </div>
+          <button type="button" class="copy-btn" data-static-copy="1.0">复制</button>
+        </div>
+        <div class="zoom-row">
+          <div class="zoom-info">
+            <span class="zoom-val num">0.82</span>
+            <span class="zoom-desc">CS 经典焦距缩放比（0.8189）近似值</span>
+          </div>
+          <button type="button" class="copy-btn" data-static-copy="0.82">复制</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 复制提示 Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* ======================================================================
+         底层换算常量与预设配置
+         ====================================================================== */
+      const CS_YAW = 0.022;
+      const VAL_YAW = 0.07;
+      const INCH_TO_CM = 2.54;
+      const THEME_KEY = "sens_converter_theme_swiss_v1";
+
+      const ASPECT_CONFIG = {
+        "16:9":  { factor: 1,      text: "1.000", label: "16:9 原生" },
+        "16:10": { factor: 10 / 9, text: "1.111", label: "16:10 拉伸" },
+        "4:3":   { factor: 4 / 3,  text: "1.333", label: "4:3 拉伸" }
+      };
+
+      const SENS_PRESETS = {
+        "cs-to-val": [0.7, 0.75, 0.8, 1.0],
+        "val-to-cs": [0.22, 0.236, 0.251, 0.3]
+      };
+
+      const state = {
+        mode: "cs-to-val",
+        dpi: 1600,
+        sens: 0.75,
+        aspect: "16:10",
+        padWidth: 45
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        btnModeCs: $("btnModeCs"),
+        btnModeVal: $("btnModeVal"),
+        btnTheme: $("btnTheme"),
+        iconSun: $("iconSun"),
+        iconMoon: $("iconMoon"),
+        dpiInput: $("dpiInput"),
+        dpiChips: $("dpiChips"),
+        sensLabel: $("sensLabel"),
+        stepHint: $("stepHint"),
+        sensInput: $("sensInput"),
+        btnStepDown: $("btnStepDown"),
+        btnStepUp: $("btnStepUp"),
+        sensChips: $("sensChips"),
+        aspectControl: $("aspectControl"),
+        plan1Title: $("plan1Title"),
+        plan1Val: $("plan1Val"),
+        plan1Round: $("plan1Round"),
+        copyPlan1: $("copyPlan1"),
+        plan2Val: $("plan2Val"),
+        plan2Round: $("plan2Round"),
+        plan2Desc: $("plan2Desc"),
+        copyPlan2: $("copyPlan2"),
+        csEdpi: $("csEdpi"),
+        valEdpi: $("valEdpi"),
+        cm360: $("cm360"),
+        cm180: $("cm180"),
+        padSwitch: $("padSwitch"),
+        tierPill: $("tierPill"),
+        trackProBand: $("trackProBand"),
+        track360: $("track360"),
+        track180: $("track180"),
+        rulerTicks: $("rulerTicks"),
+        legend180: $("legend180"),
+        legend360: $("legend360"),
+        proRange: $("proRange"),
+        toast: $("toast")
+      };
+
+      /* ======================================================================
+         浅色 / 暗黑双主题管理（localStorage 自动记忆）
+         ====================================================================== */
+      function applyTheme(theme) {
+        const isDark = theme === "dark";
+        document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+        els.iconSun.style.display = isDark ? "block" : "none";
+        els.iconMoon.style.display = isDark ? "none" : "block";
+        try {
+          localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+        } catch (e) {
+          // 忽略沙盒或隐私模式存储限制
+        }
+      }
+
+      function initTheme() {
+        let saved = "light";
+        try {
+          const val = localStorage.getItem(THEME_KEY);
+          if (val === "dark" || val === "light") saved = val;
+        } catch (e) {
+          saved = "light";
+        }
+        applyTheme(saved);
+      }
+
+      /* ======================================================================
+         剪贴板复制（兼容本地文件与 iFrame）+ Toast 轻提示
+         ====================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove("show");
+        }, 1500);
+      }
+
+      function copyText(text, btn) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+
+        if (ok) {
+          btn.classList.add("copied");
+          btn.textContent = "已复制";
+          showToast(`已复制 ${text}`);
+          clearTimeout(btn._timer);
+          btn._timer = setTimeout(() => {
+            btn.classList.remove("copied");
+            btn.textContent = "复制";
+          }, 1200);
+        }
+      }
+
+      /* ======================================================================
+         辅助格式化函数
+         ====================================================================== */
+      function formatRoundHint(val) {
+        const halfStep = Math.round(val * 200) / 200; // 0.005 精度取整
+        const clean = Number(halfStep.toFixed(3));
+        return `常规填 ${clean}`;
+      }
+
+      function getTierText(cm360) {
+        if (cm360 < 25) return "高敏 · 手腕灵活拉枪";
+        if (cm360 <= 45) return "中敏 · 兼顾转身与微调";
+        return "低敏 · 手臂稳定定位";
+      }
+
+      /* ======================================================================
+         控件状态渲染
+         ====================================================================== */
+      function renderDpiChips() {
+        els.dpiChips.querySelectorAll(".chip-btn").forEach((btn) => {
+          const v = Number(btn.getAttribute("data-dpi"));
+          btn.classList.toggle("active", Math.abs(state.dpi - v) < 0.01);
+        });
+      }
+
+      function renderSensChips() {
+        const presets = SENS_PRESETS[state.mode];
+        els.sensChips.innerHTML = presets
+          .map((v) => {
+            const active = Math.abs(state.sens - v) < 0.0006 ? "active" : "";
+            return `<button type="button" class="chip-btn num ${active}" data-sens="${v}">${v}</button>`;
+          })
+          .join("");
+      }
+
+      function renderAspectBtns() {
+        els.aspectControl.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-aspect") === state.aspect);
+        });
+      }
+
+      function renderPadSwitch() {
+        els.padSwitch.querySelectorAll(".pad-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.getAttribute("data-pad")) === state.padWidth);
+        });
+
+        const mid = state.padWidth === 45 ? "22.5 cm" : "25 cm";
+        els.rulerTicks.innerHTML = `<span>0 cm</span><span>${mid}</span><span>${state.padWidth} cm</span>`;
+
+        // 更新轨道上的职业选手常见区间高亮带（28 ~ 52 cm）
+        const leftPct = Math.min(100, (28 / state.padWidth) * 100);
+        const rightPct = Math.min(100, (52 / state.padWidth) * 100);
+        els.trackProBand.style.left = leftPct.toFixed(2) + "%";
+        els.trackProBand.style.width = Math.max(0, rightPct - leftPct).toFixed(2) + "%";
+      }
+
+      /* ======================================================================
+         核心计算与 UI 实时更新
+         ====================================================================== */
+      function updateAll() {
+        const dpi = Math.max(1, Number(state.dpi) || 1600);
+        const sens = Math.max(0.0001, Number(state.sens) || 0.0001);
+        const isCsToVal = state.mode === "cs-to-val";
+        const aspectCfg = ASPECT_CONFIG[state.aspect];
+
+        let csSens, valSens, plan1, plan2;
+        if (isCsToVal) {
+          csSens = sens;
+          valSens = csSens * (CS_YAW / VAL_YAW);
+          plan1 = valSens;
+          plan2 = valSens * aspectCfg.factor;
+        } else {
+          valSens = sens;
+          csSens = valSens * (VAL_YAW / CS_YAW);
+          plan1 = csSens;
+          plan2 = csSens / aspectCfg.factor;
+        }
+
+        // 1. 方案一卡片
+        const p1Str = plan1.toFixed(3);
+        els.plan1Title.textContent = isCsToVal
+          ? "瓦罗兰特 · 物理肌肉记忆对齐"
+          : "CS2 / CS:GO · 物理肌肉记忆对齐";
+        els.plan1Val.textContent = p1Str;
+        els.plan1Round.textContent = formatRoundHint(plan1);
+        els.copyPlan1.setAttribute("data-copy", p1Str);
+
+        // 2. 方案二卡片
+        const p2Str = plan2.toFixed(3);
+        els.plan2Val.textContent = p2Str;
+        els.plan2Round.textContent = formatRoundHint(plan2);
+        els.copyPlan2.setAttribute("data-copy", p2Str);
+
+        if (state.aspect === "16:9") {
+          els.plan2Desc.textContent =
+            "当前为 16:9 原生比例（×1.000），与瓦罗兰特视角比例一致，视觉流速与物理转身距离完全重合。";
+        } else {
+          els.plan2Desc.textContent = isCsToVal
+            ? `按 ${aspectCfg.label}系数（×${aspectCfg.text}）补偿横向像素飞掠速度，画面滑动感贴近 CS 拉伸，但大幅度转身角度会偏大。`
+            : `按 ${aspectCfg.label}系数（÷${aspectCfg.text}）反向抵消 CS 横向拉伸的视觉加速感，但大幅度转身需滑动更长距离。`;
+        }
+
+        // 3. 四宫格物理度量
+        const csEdpiVal = Math.round(csSens * dpi);
+        const valEdpiVal = Math.round(valSens * dpi);
+        const cm360Val = (360 / (dpi * csSens * CS_YAW)) * INCH_TO_CM;
+        const cm180Val = cm360Val / 2;
+
+        els.csEdpi.textContent = String(csEdpiVal);
+        els.valEdpi.textContent = String(valEdpiVal);
+        els.cm360.textContent = cm360Val.toFixed(1);
+        els.cm180.textContent = cm180Val.toFixed(1);
+
+        // 4. 精密标尺鼠标垫可视化
+        els.tierPill.textContent = getTierText(cm360Val);
+
+        const pct180Raw = (cm180Val / state.padWidth) * 100;
+        const pct360Raw = (cm360Val / state.padWidth) * 100;
+
+        els.track180.style.width = Math.min(100, pct180Raw).toFixed(2) + "%";
+        els.track360.style.width = Math.min(100, pct360Raw).toFixed(2) + "%";
+
+        const pct180Int = Math.round(pct180Raw);
+        const pct360Int = Math.round(pct360Raw);
+
+        els.legend180.innerHTML = pct180Raw > 100
+          ? `${cm180Val.toFixed(1)} cm (${pct180Int}%)<span class="legend-over">超出垫宽</span>`
+          : `${cm180Val.toFixed(1)} cm (${pct180Int}%)`;
+
+        els.legend360.innerHTML = pct360Raw > 100
+          ? `${cm360Val.toFixed(1)} cm (${pct360Int}%)<span class="legend-over">超出垫宽</span>`
+          : `${cm360Val.toFixed(1)} cm (${pct360Int}%)`;
+
+        const inProRange = cm360Val >= 28 && cm360Val <= 52;
+        els.proRange.classList.toggle("in-range", inProRange);
+      }
+
+      /* ======================================================================
+         模式切换与步进微调
+         ====================================================================== */
+      function setMode(newMode) {
+        if (state.mode === newMode) return;
+        const currentOut = parseFloat(els.plan1Val.textContent);
+        state.mode = newMode;
+        if (!isNaN(currentOut) && currentOut > 0) {
+          state.sens = Number(currentOut.toFixed(3));
+          els.sensInput.value = state.sens;
+        }
+        const isCs = newMode === "cs-to-val";
+        els.btnModeCs.classList.toggle("active", isCs);
+        els.btnModeCs.setAttribute("aria-selected", String(isCs));
+        els.btnModeVal.classList.toggle("active", !isCs);
+        els.btnModeVal.classList.toggle("is-val", !isCs);
+        els.btnModeVal.setAttribute("aria-selected", String(!isCs));
+        els.sensLabel.textContent = isCs ? "CS2 / CS:GO 游戏内灵敏度" : "瓦罗兰特游戏内灵敏度";
+        els.stepHint.textContent = isCs ? "步长 ±0.05" : "步长 ±0.01";
+        renderSensChips();
+        updateAll();
+      }
+
+      function stepSens(dir) {
+        const step = state.mode === "cs-to-val" ? 0.05 : 0.01;
+        const next = Math.max(0.01, Number((state.sens + dir * step).toFixed(3)));
+        state.sens = next;
+        els.sensInput.value = next;
+        renderSensChips();
+        updateAll();
+      }
+
+      /* ======================================================================
+         事件绑定
+         ====================================================================== */
+      els.btnModeCs.addEventListener("click", () => setMode("cs-to-val"));
+      els.btnModeVal.addEventListener("click", () => setMode("val-to-cs"));
+
+      els.btnTheme.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      els.dpiInput.addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (!isNaN(v) && v > 0) {
+          state.dpi = v;
+          renderDpiChips();
+          updateAll();
+        }
+      });
+
+      els.dpiChips.addEventListener("click", (e) => {
+        const btn = e.target.closest(".chip-btn");
+        if (!btn) return;
+        state.dpi = Number(btn.getAttribute("data-dpi"));
+        els.dpiInput.value = state.dpi;
+        renderDpiChips();
+        updateAll();
+      });
+
+      els.sensInput.addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (!isNaN(v) && v > 0) {
+          state.sens = v;
+          renderSensChips();
+          updateAll();
+        }
+      });
+
+      els.btnStepDown.addEventListener("click", () => stepSens(-1));
+      els.btnStepUp.addEventListener("click", () => stepSens(1));
+
+      els.sensChips.addEventListener("click", (e) => {
+        const btn = e.target.closest(".chip-btn");
+        if (!btn) return;
+        state.sens = Number(btn.getAttribute("data-sens"));
+        els.sensInput.value = state.sens;
+        renderSensChips();
+        updateAll();
+      });
+
+      els.aspectControl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        state.aspect = btn.getAttribute("data-aspect");
+        renderAspectBtns();
+        updateAll();
+      });
+
+      els.padSwitch.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pad-btn");
+        if (!btn) return;
+        state.padWidth = Number(btn.getAttribute("data-pad"));
+        renderPadSwitch();
+        updateAll();
+      });
+
+      els.copyPlan1.addEventListener("click", () => {
+        copyText(els.copyPlan1.getAttribute("data-copy"), els.copyPlan1);
+      });
+
+      els.copyPlan2.addEventListener("click", () => {
+        copyText(els.copyPlan2.getAttribute("data-copy"), els.copyPlan2);
+      });
+
+      document.querySelectorAll("[data-static-copy]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          copyText(btn.getAttribute("data-static-copy"), btn);
+        });
+      });
+
+      /* ======================================================================
+         初始化
+         ====================================================================== */
+      initTheme();
+      renderDpiChips();
+      renderSensChips();
+      renderAspectBtns();
+      renderPadSwitch();
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
