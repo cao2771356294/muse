@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>币安合约前20交易机会</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #f4f5f7; }
+      * { box-sizing: border-box; }
+      .x-page { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f5f7; padding: 12px 10px; color: #333; max-width: 640px; margin: 0 auto; font-size: 13px; line-height: 1.4; -webkit-text-size-adjust: 100%; }
+      .x-page p, .x-page h1, .x-page h2, .x-page h3 { margin: 0; }
+      .x-box { background: #fff; border: 1px solid #dfe3ea; border-radius: 12px; margin-bottom: 10px; }
+      .x-head { padding: 12px 14px; }
+      .x-title { font-size: 18px; font-weight: 700; }
+      .x-sub { font-size: 12px; color: #666c76; margin-top: 2px; }
+      .x-gray { color: #666c76; }
+      .x-upd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: #666c76; margin-top: 2px; }
+      .x-upd button { margin-left: auto; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: #4a6fa5; cursor: pointer; min-height: 24px; }
+      .x-upd button:disabled { color: #666c76; cursor: default; }
+      .x-load { display: none; color: #4a6fa5; }
+      .x-loading .x-load { display: inline; }
+      .x-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; text-align: center; }
+      .x-counts div { border-radius: 8px; padding: 6px 0; }
+      .x-counts b { display: block; font-size: 20px; font-weight: 700; line-height: 1.3; }
+      .x-counts span { display: block; font-size: 12px; color: #666c76; }
+      .x-c-short { background: #fdf5f5; } .x-c-short b { color: #a34f4e; }
+      .x-c-long { background: #f3faf5; } .x-c-long b { color: #2f7a4b; }
+      .x-c-watch { background: #f6f7f9; } .x-c-watch b { color: #626872; }
+      .x-c-risk { background: #fdf8ee; } .x-c-risk b { color: #86621a; }
+      .x-new { font-size: 13px; margin-top: 8px; color: #555; }
+      .x-amber { margin-top: 6px; font-size: 12px; color: #86621a; background: #fdf8ee; border-radius: 6px; padding: 4px 8px; }
+      .x-amber:empty { display: none; }
+
+      .x-p { display: inline-block; border-radius: 10px; padding: 1px 6px; font-size: 12px; font-weight: 600; line-height: 1.4; background: #eef0f3; color: #626872; white-space: nowrap; }
+      .x-p--long { background: #e8f5ec; color: #2f7a4b; }
+      .x-p--short { background: #fbeeee; color: #a34f4e; }
+      .x-dash { color: #666c76; }
+
+      .x-list { padding: 8px 10px; }
+      .x-list h2 { font-size: 14px; font-weight: 600; margin: 2px 4px 6px; }
+      .x-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .x-grid td, .x-grid th { padding: 0; font-weight: 400; text-align: center; }
+      .x-grid .x-h1 { color: #666c76; font-size: 12px; }
+      .x-grid .x-h2 { color: #666c76; font-size: 12px; }
+      .x-grid .x-h2 th:first-child { text-align: left; padding: 2px 2px; }
+      .x-grid .x-gl { border-left: 1px solid #eef0f3; }
+      .x-grid .x-r { text-align: right; padding-right: 2px; }
+      .x-grid tbody tr { border-top: 1px solid #eef0f3; cursor: pointer; }
+      .x-grid tbody th { text-align: left; padding: 7px 2px; font-weight: 600; white-space: nowrap; }
+      .x-rk { color: #666c76; font-weight: 400; font-size: 12px; }
+      .x-jd { text-align: right !important; padding-right: 2px !important; font-size: 12px; font-weight: 600; white-space: nowrap; }
+      .x-t-short { color: #a34f4e; } .x-t-long { color: #2f7a4b; } .x-t-watch { color: #626872; } .x-t-risk { color: #86621a; }
+      .x-empty { padding: 20px 0 !important; color: #666c76; font-size: 12px; }
+
+      .x-card { --b: #cfd3da; background: #fff; border: 1px solid var(--b); border-left: 4px solid var(--b); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; scroll-margin-top: 10px; }
+      .x-card[data-cls="short"] { --b: #e9a8a8; }
+      .x-card[data-cls="long"] { --b: #93cfa8; }
+      .x-card[data-cls="risk"] { --b: #e8c98a; }
+      .x-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .x-name { font-size: 16px; font-weight: 700; }
+      .x-name .x-rk { font-size: 13px; }
+      .x-px { font-size: 13px; font-weight: 400; color: #555; }
+      .x-chg { font-size: 12px; font-weight: 400; }
+      .x-up { color: #2f7a4b; } .x-down { color: #a34f4e; }
+      .x-tag { display: inline-block; margin-top: 4px; border: 1px solid #cfd3da; background: #f6f7f9; color: #626872; border-radius: 10px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+      .x-tag--short { background: #fdf5f5; color: #a34f4e; border-color: #e9a8a8; }
+      .x-tag--long { background: #f3faf5; color: #2f7a4b; border-color: #93cfa8; }
+      .x-tag--risk { background: #fdf8ee; color: #86621a; border-color: #e8c98a; }
+      .x-vol { font-size: 12px; color: #666c76; margin-top: 4px; }
+      .x-spark { flex: none; text-align: right; max-width: 52%; overflow: hidden; }
+      .x-line { display: block; width: 180px; max-width: 100%; height: 54px; margin-left: auto; overflow: visible; }
+      .x-spark small { display: block; font-size: 12px; color: #666c76; }
+      .x-rows { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 8px; font-size: 12px; color: #555; }
+      .x-rows td { padding: 6px 0 0; vertical-align: middle; }
+      .x-rows tr:first-child td { padding-top: 0; }
+      .x-rows tr:nth-child(2) td { padding-top: 4px; }
+      .x-rows td:first-child { width: 72px; color: #666c76; white-space: nowrap; }
+      .x-nw { white-space: nowrap; }
+      .x-track { position: relative; width: 190px; height: 32px; margin: 4px 0; }
+      .x-track .x-ln { position: absolute; top: 6px; height: 2px; background: #e3e6eb; }
+      .x-track .x-tk { position: absolute; top: 2px; width: 2px; height: 10px; margin-left: -1px; background: #9aa3ae; }
+      .x-track .x-dt { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 5px; background: #4a6fa5; }
+      .x-track .x-lb { position: absolute; top: 14px; width: 16px; margin-left: -8px; text-align: center; font-size: 12px; color: #666c76; white-space: nowrap; line-height: 1.3; }
+      .x-track .x-lb--px { color: #4a6fa5; font-weight: 600; }
+      .x-chips { font-size: 12px; color: #5f6670; margin-top: 6px; }
+      .x-chips span { display: inline-block; background: #f4f5f7; border-radius: 6px; padding: 2px 6px; margin: 2px 4px 0 0; }
+      .x-foot { font-size: 12px; color: #666c76; margin: 8px 4px; line-height: 1.6; }
+      @keyframes x-pulse { 50% { opacity: 0.4; } }
+      .x-load { animation: x-pulse 1.2s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) { .x-load { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="x-page" id="top">
+      <header class="x-box x-head" id="bar">
+        <h1 class="x-title">币安合约成交额前20 交易机会</h1>
+        <p class="x-sub"><span id="stamp">— 北京时间</span> &nbsp;大盘 BTC 4H <span id="big"><span class="x-dash">—</span></span></p>
+        <p class="x-upd">
+          <span><span id="updated">更新于 —</span> · <span id="countdown">下次刷新 5:00</span></span>
+          <span class="x-load" aria-live="polite">正在获取…</span>
+          <button type="button" id="refresh">立即刷新</button>
+        </p>
+        <div class="x-counts" id="sum">
+          <div class="x-c-short"><b>—</b><span>可空</span></div>
+          <div class="x-c-long"><b>—</b><span>可多</span></div>
+          <div class="x-c-watch"><b>—</b><span>观望</span></div>
+          <div class="x-c-risk"><b>—</b><span>异常</span></div>
+        </div>
+        <p class="x-new" id="fresh">新信号（15m 翻转不超过2小时）：<b>—</b></p>
+        <p class="x-amber" id="err" role="alert"></p>
+        <p class="x-amber" id="note"></p>
+        <p class="x-sub" id="oinote" hidden>持仓今日：当前网络无法从浏览器读取币安持仓历史（邮件版有）</p>
+      </header>
+
+      <section class="x-box x-list" id="overview">
+        <h2>一览</h2>
+        <table class="x-grid">
+          <thead>
+            <tr class="x-h1">
+              <td></td>
+              <th colspan="2" scope="colgroup">U本位</th>
+              <th colspan="3" scope="colgroup" class="x-gl">对BTC</th>
+              <td></td>
+            </tr>
+            <tr class="x-h2">
+              <th scope="col">币种</th>
+              <th scope="col">4H</th>
+              <th scope="col">15m</th>
+              <th scope="col" class="x-gl">24h</th>
+              <th scope="col">4H</th>
+              <th scope="col">15m</th>
+              <th scope="col" class="x-r">判断</th>
+            </tr>
+          </thead>
+          <tbody id="rows">
+            <tr><td colspan="7" class="x-empty">正在获取币安数据…</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div id="cards"></div>
+
+      <p class="x-foot">规则：4H EMA21/EMA55/MA99 定方向；15m 同向新翻转入场（不超过2小时为新信号），排列破坏离场；止损 15m ATR14×3。对BTC：24h XXX/BTC 涨跌≥+1% 强、≤-1% 弱；4H 现价站上 MA99 为多、跌破为空；15m 按 EMA21/55/MA99 排列。做空要求 24h 不强且 4H 不为多，做多反之。均线位置条：蓝点=现价，刻度=EMA21/55/MA99。数据：币安公开接口，页面打开时每5分钟刷新。仅供参考，不构成投资建议。</p>
+    </div>
+    <script>
+      (function () {
+        var INTERVAL = 300000;
+        var hosts = {
+          fapi: ["https://www.binance.com", "https://fapi.binance.com"],
+          spot: ["https://data-api.binance.vision", "https://www.binance.com"],
+        };
+        // OI: simple GET on fapi first (no preflight); bapi POST only as BTC-probed fallback
+        var OI_HIST = "https://fapi.binance.com/futures/data/openInterestHist";
+        var OI_URL = "https://www.binance.com/bapi/futures/v1/public/future/data/open-interest-stats";
+
+        // ---------- network ----------
+        var active = 0, queue = [];
+        function limit(fn) {
+          return new Promise(function (res, rej) { queue.push({ fn: fn, res: res, rej: rej }); pump(); });
+        }
+        function pump() {
+          while (active < 16 && queue.length) {
+            var job = queue.shift();
+            active++;
+            job.fn().then(job.res, job.rej).finally(function () { active--; pump(); });
+          }
+        }
+        function getJSON(url, ms, init) {
+          var ac = new AbortController();
+          var t = setTimeout(function () { ac.abort(); }, ms || 8000);
+          var opts = Object.assign({}, init || {}, { signal: ac.signal });
+          return fetch(url, opts)
+            .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            .finally(function () { clearTimeout(t); });
+        }
+        // first host, then the fallback host once
+        async function tryHosts(kind, path, ms) {
+          var list = hosts[kind].slice(0, 2), err;
+          for (var i = 0; i < list.length; i++) {
+            try {
+              var data = await limit(function () { return getJSON(list[i] + path, ms); });
+              if (i > 0) { hosts[kind] = [list[i]].concat(list.filter(function (h, j) { return j !== i; })); }
+              return data;
+            } catch (e) { err = e; }
+          }
+          throw err || new Error("fetch failed");
+        }
+
+        // ---------- indicators ----------
+        function ema(x, n) {
+          var k = 2 / (n + 1), o = [x[0]];
+          for (var i = 1; i < x.length; i++) o.push(x[i] * k + o[i - 1] * (1 - k));
+          return o;
+        }
+        function smaAt(x, i, n) {
+          var s = 0;
+          for (var j = i - n + 1; j <= i; j++) s += x[j];
+          return s / n;
+        }
+        function structure(c) {
+          var e21 = ema(c, 21), e55 = ema(c, 55);
+          function st(i) {
+            if (i < 98) return "乱";
+            var m = smaAt(c, i, 99);
+            if (e21[i] > e55[i] && e55[i] > m) return "多";
+            if (e21[i] < e55[i] && e55[i] < m) return "空";
+            return "乱";
+          }
+          var L = c.length - 1, s = st(L), n = 0;
+          for (var i = L; i >= 110; i--) { if (st(i) === s) n++; else break; }
+          return { s: s, n: n, e21: e21[L], e55: e55[L], m99: L >= 98 ? smaAt(c, L, 99) : NaN };
+        }
+        function atr14(k) {
+          var tr = [];
+          for (var i = 1; i < k.length; i++) {
+            var h = +k[i][2], l = +k[i][3], pc = +k[i - 1][4];
+            tr.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+          }
+          if (tr.length < 14) return NaN;
+          var a = 0;
+          for (var j = 0; j < 14; j++) a += tr[j];
+          a /= 14;
+          for (var m = 14; m < tr.length; m++) a = (a * 13 + tr[m]) / 14;
+          return a;
+        }
+        function rsi14(c) {
+          if (c.length < 15) return NaN;
+          var g = 0, l = 0;
+          for (var i = 1; i <= 14; i++) { var d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; }
+          g /= 14; l /= 14;
+          for (var j = 15; j < c.length; j++) {
+            var d2 = c[j] - c[j - 1];
+            g = (g * 13 + (d2 > 0 ? d2 : 0)) / 14;
+            l = (l * 13 + (d2 < 0 ? -d2 : 0)) / 14;
+          }
+          if (l === 0) return 100;
+          return 100 - 100 / (1 + g / l);
+        }
+        function closes(k) { return k.map(function (r) { return +r[4]; }); }
+
+        // ---------- data ----------
+        // cached for the life of the page
+        var futSet = null, spotSet = null, fundMap = null;
+        var kcache = {};
+
+        async function loadFut() {
+          if (futSet) return futSet;
+          var info = await tryHosts("fapi", "/fapi/v1/exchangeInfo");
+          var ok = new Set();
+          info.symbols.forEach(function (s) {
+            if (/USDT$/.test(s.symbol) && s.contractType === "PERPETUAL" && s.status === "TRADING" && s.underlyingType === "COIN") ok.add(s.symbol);
+          });
+          futSet = ok;
+          return ok;
+        }
+        async function loadSpot() {
+          if (spotSet) return spotSet;
+          var all = await tryHosts("spot", "/api/v3/ticker/price");
+          var s = new Set();
+          all.forEach(function (x) { s.add(x.symbol); });
+          spotSet = s;
+          return s;
+        }
+        async function loadFunding() {
+          try {
+            var all = await tryHosts("fapi", "/fapi/v1/premiumIndex");
+            var m = {};
+            all.forEach(function (x) { m[x.symbol] = +x.lastFundingRate; });
+            fundMap = m;
+          } catch (e) { if (!fundMap) throw e; }
+          return fundMap;
+        }
+
+        // klines: full history once, then the last 3 merged in by open time
+        function mergeK(old, inc, keep) {
+          var out = old.slice();
+          inc.forEach(function (k) {
+            for (var i = out.length - 1; i >= 0; i--) {
+              if (out[i][0] === k[0]) { out[i] = k; return; }
+              if (out[i][0] < k[0]) break;
+            }
+            if (!out.length || k[0] > out[out.length - 1][0]) out.push(k);
+          });
+          return out.slice(-keep);
+        }
+        async function klines(kind, base, sym, iv, keep) {
+          var key = kind + "|" + sym + "|" + iv, old = kcache[key];
+          var path = base + "?symbol=" + sym + "&interval=" + iv + "&limit=";
+          if (old && old.length) {
+            var inc = await tryHosts(kind, path + 3);
+            if (inc.length && inc[0][0] <= old[old.length - 1][0]) {
+              kcache[key] = mergeK(old, inc, keep);
+              return kcache[key];
+            }
+          }
+          var full = await tryHosts(kind, path + keep);
+          kcache[key] = full;
+          return full;
+        }
+
+        async function analyze(t, fundP, spotP) {
+          var S = t.symbol, sym = S.slice(0, -4);
+          var px = +t.lastPrice;
+          var P = sym + "BTC";
+          var fut = Promise.all([
+            klines("fapi", "/fapi/v1/klines", S, "4h", 300),
+            klines("fapi", "/fapi/v1/klines", S, "15m", 300),
+          ]);
+          fut.catch(function () {});
+          var ss = await spotP;
+          var hasPair = sym !== "BTC" && !!ss && ss.has(P);
+          var sp = hasPair
+            ? Promise.all([
+                klines("spot", "/api/v3/klines", P, "1h", 25),
+                klines("spot", "/api/v3/klines", P, "4h", 300),
+                klines("spot", "/api/v3/klines", P, "15m", 300),
+              ])
+            : Promise.resolve(null);
+          sp.catch(function () {});
+          var res = await Promise.all([fut, sp, fundP]);
+          var fund = res[2][S];
+          if (fund == null || !isFinite(fund)) throw new Error("no funding");
+          var r = [res[0][0], res[0][1], { lastFundingRate: fund }, null].concat(res[1] || []);
+          var k4 = r[0].slice(0, -1), k15 = r[1].slice(0, -1);
+          var c4 = closes(k4), c15 = closes(k15);
+          var h4 = structure(c4), m15 = structure(c15);
+          var stop = atr14(k15) * 3;
+          var d = {
+            sym: sym, vol: +t.quoteVolume, px: px, ch24: +t.priceChangePercent,
+            h4: h4.s, h4n: h4.n, e21: h4.e21, e55: h4.e55, m99: h4.m99,
+            rsi4: rsi14(c4), spark: c4.slice(-36),
+            m15: m15.s, m15h: m15.n * 0.25,
+            stop: stop, stopPct: (stop / px) * 100,
+            fund: +r[2].lastFundingRate * 100,
+            oi: null, pair: hasPair,
+          };
+          if (hasPair) {
+            var k1 = r[4], last = +k1[k1.length - 1][4], first = +k1[0][4];
+            if (last > 1e-7 && first > 0) {
+              d.bp24 = (last / first - 1) * 100;
+              d.bp = d.bp24 >= 1 ? "强" : d.bp24 <= -1 ? "弱" : "平";
+              var sk4 = r[5], sc = closes(sk4.slice(0, -1));
+              if (sc.length >= 99) {
+                var ma = smaAt(sc, sc.length - 1, 99);
+                d.bpma = +sk4[sk4.length - 1][4] > ma ? "多" : "空";
+              }
+              var s15 = structure(closes(r[6].slice(0, -1)));
+              d.bp15 = s15.s;
+              d.bp15h = s15.n * 0.25;
+            } else {
+              d.pair = false;
+            }
+          }
+          classify(d);
+          return d;
+        }
+
+        function classify(d) {
+          var risks = [];
+          var oiOk = d.oi != null;
+          if (Math.abs(d.fund) >= 0.1) risks.push("资金费率" + sgn(d.fund, 3) + "%");
+          if (oiOk && d.oi >= 100) risks.push("持仓今日" + sgn(d.oi, 0) + "%");
+          if (d.rsi4 >= 80) risks.push("4H RSI " + Math.round(d.rsi4) + " 过热");
+          if (d.rsi4 <= 20) risks.push("4H RSI " + Math.round(d.rsi4) + " 超卖");
+          d.risks = risks;
+          var fresh = d.m15h <= 2;
+          var bp = d.sym === "BTC" ? "弱" : d.bp;
+          var bma = d.bpma;
+          var tag, cls, short;
+          if (Math.abs(d.fund) >= 0.1 || (oiOk && d.oi >= 100)) {
+            tag = "异常，别碰"; cls = "risk"; short = "异常";
+          } else if (d.h4 === "空" && d.m15 === "空") {
+            if (d.sym === "BTC" || ((bp === "弱" || bp === "平") && bma !== "多")) {
+              tag = fresh ? "可空·新信号" : "可空·等15m重新翻空"; cls = "short"; short = "可空";
+            } else { tag = "U本位空/币本位多，打架"; cls = "watch"; short = "打架"; }
+          } else if (d.h4 === "多" && d.m15 === "多") {
+            if ((bp === undefined || bp === "强" || bp === "平") && bma !== "空") {
+              tag = fresh ? "可多·新信号" : "可多·等回踩后15m重新翻多"; cls = "long"; short = "可多";
+            } else { tag = "U本位多/币本位空，打架"; cls = "watch"; short = "打架"; }
+          } else if (d.h4 === "乱" && d.m15 === "多" && bp === "强" && bma !== "空") {
+            tag = "做多观察：等4H翻多"; cls = "long"; short = "等翻多";
+          } else if (d.h4 === "乱" && d.m15 === "空" && bp === "弱" && bma !== "多") {
+            tag = "做空观察：等4H翻空"; cls = "short"; short = "等翻空";
+          } else {
+            tag = "方向不一致，观望"; cls = "watch"; short = "观望";
+          }
+          if (cls !== "risk" && d.rsi4 >= 80) tag += "（过热）";
+          d.tag = tag; d.cls = cls; d.short = short;
+          d.isNew = tag.indexOf("新信号") !== -1;
+        }
+
+        // ---------- formatting ----------
+        function sgn(v, dp) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(dp); }
+        function fmtPx(v) {
+          if (!isFinite(v)) return "—";
+          var a = Math.abs(v);
+          if (a >= 1000) return Math.round(v).toLocaleString("en-US");
+          if (a >= 100) return v.toFixed(1);
+          if (a >= 1) return v.toFixed(3);
+          return v.toPrecision(4);
+        }
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+        var DASH = '<span class="x-dash">—</span>';
+        function pill(v) {
+          if (v == null) return DASH;
+          var c = v === "多" || v === "强" ? "long" : v === "空" || v === "弱" ? "short" : "flat";
+          return '<span class="x-p x-p--' + c + '">' + v + "</span>";
+        }
+        function bjTime(d) {
+          return d.toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        }
+        function bjStamp(d) {
+          return new Date(d.getTime() + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ") + " 北京时间";
+        }
+        function sparkBars(arr) {
+          if (!arr.length) return "";
+          var mn = Math.min.apply(null, arr), mx = Math.max.apply(null, arr), rng = mx - mn || 1;
+          var col = arr[arr.length - 1] >= arr[0] ? "#3f8d5d" : "#c97a79";
+          var W = 180, H = 54, pad = 3, n = arr.length, step = n > 1 ? (W - pad * 2) / (n - 1) : 0;
+          var pts = arr.map(function (v, i) {
+            return [(pad + i * step).toFixed(1), (pad + (1 - (v - mn) / rng) * (H - pad * 2)).toFixed(1)];
+          });
+          var line = "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L");
+          var last = pts[n - 1];
+          var area = line + " L" + last[0] + " " + H + " L" + pts[0][0] + " " + H + " Z";
+          return '<svg class="x-line" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+            '<path d="' + area + '" fill="' + col + '" fill-opacity="0.15" stroke="none"/>' +
+            '<path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+            '<path d="M' + last[0] + " " + last[1] + 'h0" stroke="' + col + '" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+            "</svg>";
+        }
+        function track(d) {
+          var pts = [["价", d.px], ["21", d.e21], ["55", d.e55], ["99", d.m99]];
+          if (pts.some(function (p) { return !isFinite(p[1]); })) return DASH;
+          pts.sort(function (a, b) { return a[1] - b[1]; });
+          var mn = pts[0][1], rng = pts[3][1] - mn || 1, budget = 190 - 4 * 16;
+          var html = "", prev = null;
+          pts.forEach(function (p, i) {
+            var c = 8 + i * 16 + ((p[1] - mn) / rng) * budget;
+            if (prev != null) html += '<i class="x-ln" style="left:' + (prev + 8).toFixed(1) + "px;width:" + Math.max(0, c - prev - 16).toFixed(1) + 'px"></i>';
+            var isPx = p[0] === "价";
+            html += '<i class="' + (isPx ? "x-dt" : "x-tk") + '" style="left:' + c.toFixed(1) + 'px"></i>' +
+              '<span class="x-lb' + (isPx ? " x-lb--px" : "") + '" style="left:' + c.toFixed(1) + 'px">' + p[0] + "</span>";
+            prev = c;
+          });
+          return '<div class="x-track" role="img" aria-label="价格 ' + fmtPx(d.px) + "，EMA21 " + fmtPx(d.e21) + "，EMA55 " + fmtPx(d.e55) + "，MA99 " + fmtPx(d.m99) + '">' + html + "</div>";
+        }
+
+        // ---------- render ----------
+        var els = {
+          bar: document.getElementById("bar"), updated: document.getElementById("updated"),
+          countdown: document.getElementById("countdown"), btn: document.getElementById("refresh"),
+          err: document.getElementById("err"), sum: document.getElementById("sum"),
+          fresh: document.getElementById("fresh"), note: document.getElementById("note"),
+          rows: document.getElementById("rows"), cards: document.getElementById("cards"),
+          stamp: document.getElementById("stamp"), big: document.getElementById("big"),
+        };
+
+        // cur: this cycle's top 20 as {t, rank, sym, d}; d stays from the last cycle until replaced
+        var cur = [], failedNote = [];
+        var WAIT = '<span class="x-p x-p--flat">…</span>';
+
+        function setBig(btc) {
+          els.big.innerHTML = btc ? pill(btc.s) + ' <span class="x-gray">' + btc.n + "根</span>" : DASH;
+        }
+        function summary() {
+          var list = cur.filter(function (e) { return e.d; }).map(function (e) { return e.d; });
+          var cnt = { short: 0, long: 0, watch: 0, risk: 0 };
+          list.forEach(function (d) { cnt[d.cls]++; });
+          function n(k) { return list.length ? cnt[k] : "—"; }
+          els.sum.innerHTML =
+            '<div class="x-c-short"><b>' + n("short") + "</b><span>可空</span></div>" +
+            '<div class="x-c-long"><b>' + n("long") + "</b><span>可多</span></div>" +
+            '<div class="x-c-watch"><b>' + n("watch") + "</b><span>观望</span></div>" +
+            '<div class="x-c-risk"><b>' + n("risk") + "</b><span>异常</span></div>";
+          var news = list.filter(function (d) { return d.isNew; }).map(function (d) { return esc(d.sym); });
+          els.fresh.innerHTML = "新信号（15m 翻转不超过2小时）：<b>" + (list.length ? (news.length ? news.join("、") : "暂无，等待翻转") : "—") + "</b>";
+          els.note.textContent =
+            (failedNote.length ? "获取失败已跳过：" + failedNote.join("、") + "。" : "");
+        }
+
+        function rowHTML(e) {
+          var d = e.d;
+          if (!d) {
+            return '<tr data-sym="' + esc(e.sym) + '"><th scope="row"><span class="x-rk">' + e.rank + "</span> " + esc(e.sym) + "</th>" +
+              "<td>" + WAIT + "</td><td>" + WAIT + '</td><td class="x-gl">' + WAIT + "</td><td>" + WAIT + "</td><td>" + WAIT + "</td>" +
+              '<td class="x-jd x-t-watch">…</td></tr>';
+          }
+          d.rank = e.rank;
+            var btcCells = d.pair && d.sym !== "BTC"
+              ? '<td class="x-gl">' + pill(d.bp) + "</td><td>" + pill(d.bpma) + "</td><td>" + pill(d.bp15) + "</td>"
+              : '<td class="x-gl">' + DASH + "</td><td>" + DASH + "</td><td>" + DASH + "</td>";
+            return '<tr data-sym="' + esc(d.sym) + '"><th scope="row"><span class="x-rk">' + d.rank + "</span> " + esc(d.sym) + "</th>" +
+              "<td>" + pill(d.h4) + "</td><td>" + pill(d.m15) + "</td>" + btcCells +
+              '<td class="x-jd x-t-' + d.cls + '">' + d.short + "</td></tr>";
+        }
+
+        function cardHTML(e) {
+          var d = e.d;
+          if (!d) {
+            var t = e.t, ch = +t.priceChangePercent;
+            return '<article class="x-card" id="c-' + esc(e.sym) + '" data-cls="watch">' +
+              '<div class="x-top"><div>' +
+              '<h3 class="x-name"><span class="x-rk">#' + e.rank + "</span> " + esc(e.sym) +
+              ' <span class="x-px">' + fmtPx(+t.lastPrice) + "</span>" +
+              ' <span class="x-chg ' + (ch >= 0 ? "x-up" : "x-down") + '">' + sgn(ch, 2) + "%</span></h3>" +
+              '<span class="x-tag">…</span>' +
+              '<p class="x-vol">成交 ' + (+t.quoteVolume / 1e8).toFixed(1) + " 亿U</p>" +
+              "</div></div></article>";
+          }
+          d.rank = e.rank;
+            var coin;
+            if (d.sym === "BTC") coin = "基准";
+            else if (!d.pair) coin = '<span class="x-gray">无BTC交易对</span>';
+            else coin = '<span class="x-nw">24h ' + pill(d.bp) + ' <span class="x-gray">' + sgn(d.bp24, 1) + "%</span></span> &nbsp;" +
+              '<span class="x-nw">4H ' + pill(d.bpma) + "</span> &nbsp;" +
+              '<span class="x-nw">15m ' + pill(d.bp15) + (d.bp15h != null ? ' <span class="x-gray">' + d.bp15h.toFixed(1) + "小时</span>" : "") + "</span>";
+            return '<article class="x-card" id="c-' + esc(d.sym) + '" data-cls="' + d.cls + '">' +
+              '<div class="x-top"><div>' +
+              '<h3 class="x-name"><span class="x-rk">#' + d.rank + "</span> " + esc(d.sym) +
+              ' <span class="x-px">' + fmtPx(d.px) + "</span>" +
+              ' <span class="x-chg ' + (d.ch24 >= 0 ? "x-up" : "x-down") + '">' + sgn(d.ch24, 2) + "%</span></h3>" +
+              '<span class="x-tag x-tag--' + d.cls + '">' + esc(d.tag) + "</span>" +
+              '<p class="x-vol">成交 ' + (d.vol / 1e8).toFixed(1) + " 亿U</p>" +
+              "</div>" +
+              '<div class="x-spark">' + sparkBars(d.spark) + "<small>4H 近6天</small></div></div>" +
+              '<table class="x-rows"><tbody>' +
+              "<tr><td>均线位置</td><td>" + track(d) + "</td></tr>" +
+              '<tr><td>周期方向</td><td>4H ' + pill(d.h4) + ' <span class="x-gray">' + d.h4n + "根</span> &nbsp; 15m " + pill(d.m15) + ' <span class="x-gray">' + d.m15h.toFixed(1) + "小时</span></td></tr>" +
+              "<tr><td>币本位</td><td>" + coin + "</td></tr>" +
+              "<tr><td>止损</td><td>ATR×3 ≈ <b>" + fmtPx(d.stop) + "</b>（" + (isFinite(d.stopPct) ? d.stopPct.toFixed(1) : "—") + "%）</td></tr>" +
+              "</tbody></table>" +
+              '<div class="x-chips"><span>资金费率 ' + sgn(d.fund, 4) + "%</span><span>持仓今日 " + (d.oi != null ? sgn(d.oi, 1) + "%" : "—") +
+              "</span><span>4H RSI " + (isFinite(d.rsi4) ? Math.round(d.rsi4) : "—") + "</span></div>" +
+              (d.risks.length ? '<p class="x-amber">⚠ ' + esc(d.risks.join("、")) + "</p>" : "") +
+              "</article>";
+        }
+
+        function renderAll() {
+          els.rows.innerHTML = cur.map(rowHTML).join("") || '<tr><td colspan="7" class="x-empty">暂无数据</td></tr>';
+          els.cards.innerHTML = cur.map(cardHTML).join("");
+          summary();
+        }
+        function paint(e) {
+          var tr = els.rows.querySelector('tr[data-sym="' + e.sym + '"]');
+          if (tr) tr.outerHTML = rowHTML(e);
+          var card = document.getElementById("c-" + e.sym);
+          if (card) card.outerHTML = cardHTML(e);
+          summary();
+        }
+
+        els.rows.addEventListener("click", function (e) {
+          var tr = e.target.closest("tr[data-sym]");
+          if (!tr) return;
+          var card = document.getElementById("c-" + tr.getAttribute("data-sym"));
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        // ---------- refresh cycle ----------
+        var busy = false, timer = null, nextAt = Date.now() + INTERVAL;
+
+        var cycle = 0;
+
+        // OI last and in the background: 8 s timeout. BTC probes the source first
+        // (fapi GET, then bapi POST once); if both fail, OI is off for this cycle.
+        var oiNote = document.getElementById("oinote");
+        function bjMidnight() { var d = 86400000, o = 8 * 3600000; return Math.floor((Date.now() + o) / d) * d - o; }
+        function pctFapi(res) {
+          if (!Array.isArray(res) || res.length < 2) return null;
+          var f = +res[0].sumOpenInterest, l = +res[res.length - 1].sumOpenInterest;
+          return f > 0 && isFinite(l) ? (l / f - 1) * 100 : null;
+        }
+        function pctBapi(res) {
+          var ser = res && res.data && Array.isArray(res.data.series) ? res.data.series : [];
+          var hit = ser.filter(function (x) { return x && x.name === "sum_open_interest"; })[0];
+          var s = hit && Array.isArray(hit.data) ? hit.data : null;
+          var k = Math.floor((Date.now() - bjMidnight()) / 900000);
+          if (!s || k < 1 || s.length < k + 1) return null;
+          var l = +s[s.length - 1], f = +s[s.length - 1 - k];
+          return f > 0 && isFinite(l) ? (l / f - 1) * 100 : null;
+        }
+        function fetchOI(mode, symbol) {
+          return limit(function () {
+            if (mode === "fapi") {
+              return getJSON(OI_HIST + "?symbol=" + encodeURIComponent(symbol) + "&period=15m&startTime=" + bjMidnight() + "&limit=200", 8000).then(pctFapi);
+            }
+            return getJSON(OI_URL, 8000, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: symbol, periodMinutes: 15 }),
+            }).then(pctBapi);
+          });
+        }
+        async function runOI(list, cyc) {
+          function apply(e, v) {
+            if (cyc !== cycle || !e.d) return;
+            e.d.oi = v;
+            classify(e.d);
+            paint(e);
+          }
+          var probe = list.filter(function (e) { return e.sym === "BTC"; })[0];
+          var probeSym = probe ? probe.t.symbol : "BTCUSDT";
+          var mode = null, pv = null;
+          // 1) oi.json written hourly by GitHub Actions (same origin, no CORS issue)
+          try {
+            var fj = await getJSON("oi.json?t=" + Date.now(), 8000);
+            if (cyc !== cycle) return;
+            if (fj && fj.oi && Date.now() - fj.updated < 3 * 3600000) {
+              oiNote.hidden = true;
+              list.forEach(function (e) { var v = fj.oi[e.t.symbol]; apply(e, v == null ? null : +v); });
+              return;
+            }
+          } catch (err) {}
+          try { pv = await fetchOI("fapi", probeSym); if (pv != null) mode = "fapi"; } catch (err) {}
+          if (!mode) {
+            try { pv = await fetchOI("bapi", probeSym); if (pv != null) mode = "bapi"; } catch (err) {}
+          }
+          if (cyc !== cycle) return;
+          if (!mode) {
+            oiNote.hidden = false;
+            list.forEach(function (e) { apply(e, null); });
+            return;
+          }
+          oiNote.hidden = true;
+          if (probe) apply(probe, pv);
+          list.forEach(function (e) {
+            if (e === probe) return;
+            fetchOI(mode, e.t.symbol).then(function (v) { apply(e, v); }, function () { apply(e, null); });
+          });
+        }
+
+        async function refresh() {
+          if (busy) return;
+          busy = true;
+          var cyc = ++cycle;
+          var t0 = Date.now();
+          els.bar.classList.add("x-loading");
+          els.btn.disabled = true;
+          try {
+            var fundP = loadFunding();
+            fundP.catch(function () {});
+            var spotP = loadSpot().catch(function () { return null; });
+            var res = await Promise.all([tryHosts("fapi", "/fapi/v1/ticker/24hr"), loadFut()]);
+            var ok = res[1];
+            var top = res[0].filter(function (t) { return ok.has(t.symbol); })
+              .sort(function (a, b) { return +b.quoteVolume - +a.quoteVolume; })
+              .slice(0, 20);
+            var prev = {};
+            cur.forEach(function (e) { if (e.d) prev[e.sym] = e.d; });
+            cur = top.map(function (t, i) {
+              var sym = t.symbol.slice(0, -4);
+              return { t: t, rank: i + 1, sym: sym, d: prev[sym] || null };
+            });
+            failedNote = [];
+            renderAll();
+            els.err.textContent = "";
+
+            // BTC first
+            var order = cur.slice().sort(function (a, b) { return (b.sym === "BTC") - (a.sym === "BTC"); });
+            var hasBtc = order.length && order[0].sym === "BTC";
+            var extra = hasBtc ? Promise.resolve() :
+              klines("fapi", "/fapi/v1/klines", "BTCUSDT", "4h", 300).then(function (bk) {
+                var bs = structure(closes(bk.slice(0, -1)));
+                setBig({ s: bs.s, n: bs.n });
+              }).catch(function () { if (!prev.BTC) setBig(null); });
+            var failed = [];
+            var jobs = order.map(function (e) {
+              return analyze(e.t, fundP, spotP).then(function (d) {
+                if (cyc !== cycle) return;
+                var old = prev[e.sym];
+                if (old && old.oi != null) { d.oi = old.oi; classify(d); }
+                e.d = d;
+                paint(e);
+                if (e.sym === "BTC") setBig({ s: d.h4, n: d.h4n });
+              }, function () { failed.push(e.sym); });
+            });
+            await Promise.all(jobs.concat(extra));
+            if (cyc !== cycle) return;
+            var dropped = cur.filter(function (e) { return !e.d; }).length;
+            if (dropped) cur = cur.filter(function (e) { return e.d; });
+            if (!cur.length) throw new Error("no coins");
+            failedNote = failed.slice();
+            if (!(await spotP)) failedNote.push("现货交易对列表（对BTC 暂缺）");
+            if (dropped) renderAll(); else summary();
+            var now = new Date();
+            els.stamp.textContent = bjStamp(now);
+            els.updated.textContent = "更新于 " + bjTime(now) + "（用时 " + ((Date.now() - t0) / 1000).toFixed(1) + "s）";
+            runOI(cur.slice(), cyc);
+          } catch (e) {
+            els.err.textContent = "数据获取失败，可能需要开 VPN 访问币安";
+          } finally {
+            busy = false;
+            els.bar.classList.remove("x-loading");
+            els.btn.disabled = false;
+          }
+        }
+
+        function schedule() {
+          if (timer) clearInterval(timer);
+          nextAt = Date.now() + INTERVAL;
+          timer = setInterval(function () { nextAt = Date.now() + INTERVAL; refresh(); }, INTERVAL);
+        }
+        function tick() {
+          var s = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
+          els.countdown.textContent = "下次刷新 " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        }
+        els.btn.addEventListener("click", function () { if (!busy) { schedule(); refresh(); } });
+        setInterval(tick, 1000);
+        schedule();
+        tick();
+        refresh();
+      })();
+    </script>
+  </body>
+</html>
