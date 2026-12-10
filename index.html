@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>项目中心</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f5f3; --card: #ffffff; --text: #111110; --sub: #575753;
+      --muted: #8a8a84; --border: #e5e5e0; --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, .10);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e0e10; --card: #18181b; --text: #f4f4f5; --sub: #a1a1aa;
+        --muted: #71717a; --border: #27272a; --accent: #10b981;
+        --accent-soft: rgba(16, 185, 129, .14);
+      }
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.5; -webkit-font-smoothing: antialiased;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 56px 20px 32px; width: 100%; flex: 1; }
+    header { margin-bottom: 36px; }
+    h1 { font-size: 32px; letter-spacing: -0.02em; }
+    header p { color: var(--sub); margin-top: 8px; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; display: flex; flex-direction: column; gap: 10px;
+      text-decoration: none; color: inherit;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .icon { font-size: 28px; line-height: 1; }
+    .card h2 { font-size: 19px; letter-spacing: -0.01em; }
+    .card p { color: var(--sub); font-size: 14px; flex: 1; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      font-size: 12px; color: var(--sub); background: var(--accent-soft);
+      border-radius: 999px; padding: 3px 10px;
+    }
+    .go { color: var(--accent); font-size: 14px; font-weight: 600; margin-top: 6px; }
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 0; }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>项目中心</h1>
+      <p>三个小工具，点一个进去用。</p>
+    </header>
+    <main class="grid">
+      <a class="card" href="./ProTranslate/">
+        <div class="icon">🌐</div>
+        <h2>译界 · ProTranslate</h2>
+        <p>中英翻译网页。默认 MyMemory 免费翻译，也能接 DeepSeek 等 AI 接口，带术语表和翻译历史。</p>
+        <div class="tags"><span class="tag">翻译</span><span class="tag">MyMemory</span><span class="tag">DeepSeek</span></div>
+        <div class="go">进入 →</div>
+      </a>
+      <a class="card" href="./SensConverter/">
+        <div class="icon">🎯</div>
+        <h2>灵敏度换算</h2>
+        <p>CS2 ↔ 瓦罗兰特灵敏度换算。输入灵敏度和 DPI，算出另一边的灵敏度、eDPI 和 cm/360。</p>
+        <div class="tags"><span class="tag">CS2</span><span class="tag">瓦罗兰特</span><span class="tag">cm/360</span></div>
+        <div class="go">进入 →</div>
+      </a>
+      <a class="card" href="./BinanceTop20/">
+        <div class="icon">📈</div>
+        <h2>币安合约前 20</h2>
+        <p>币安 U 本位永续合约成交额前 20 的交易机会，含资金费率、结构和今日持仓变化，每 15 分钟自动更新。</p>
+        <div class="tags"><span class="tag">币安</span><span class="tag">合约</span><span class="tag">持仓</span></div>
+        <div class="go">进入 →</div>
+      </a>
+    </main>
+  </div>
+  <footer>
+    <a href="https://github.com/cao2771356294/muse">github.com/cao2771356294/muse</a>
+  </footer>
+</body>
+</html>
