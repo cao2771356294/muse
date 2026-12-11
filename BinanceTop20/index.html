@@ -141,7 +141,7 @@
 
       <div id="cards"></div>
 
-      <p class="x-foot">规则：4H EMA21/EMA55/MA99 定方向；15m 同向新翻转入场（不超过2小时为新信号），排列破坏离场；止损 15m ATR14×3。对BTC：24h XXX/BTC 涨跌≥+1% 强、≤-1% 弱；4H 现价站上 MA99 为多、跌破为空；15m 按 EMA21/55/MA99 排列。做空要求 24h 不强且 4H 不为多，做多反之。均线位置条：蓝点=现价，刻度=EMA21/55/MA99。数据：币安公开接口，页面打开时每5分钟刷新。仅供参考，不构成投资建议。</p>
+      <p class="x-foot">规则：4H EMA21/EMA55/MA99 定方向；15m 同向新翻转入场（不超过2小时为新信号），排列破坏离场；止损 15m ATR14×3。对BTC：24h XXX/BTC 涨跌≥+1% 强、≤-1% 弱；4H 现价站上 MA99 为多、跌破为空；15m 按 EMA21/55/MA99 排列。做空要求 24h 不强且 4H 不为多，做多反之。均线位置条：蓝点=现价，刻度=EMA21/55/MA99。数据：币安公开接口，每次打开自动刷新，之后每5分钟刷新。仅供参考，不构成投资建议。</p>
     </div>
     <script>
       (function () {
@@ -559,6 +559,7 @@
 
         // ---------- refresh cycle ----------
         var busy = false, timer = null, nextAt = Date.now() + INTERVAL;
+        var lastOkAt = 0, retryCount = 0, retryTimer = null;
 
         var cycle = 0;
 
@@ -686,9 +687,17 @@
             var now = new Date();
             els.stamp.textContent = bjStamp(now);
             els.updated.textContent = "更新于 " + bjTime(now) + "（用时 " + ((Date.now() - t0) / 1000).toFixed(1) + "s）";
+            lastOkAt = Date.now(); retryCount = 0;
             runOI(cur.slice(), cyc);
           } catch (e) {
-            els.err.textContent = "数据获取失败，可能需要开 VPN 访问币安";
+            if (retryCount < 5) {
+              retryCount++;
+              els.err.textContent = "数据获取失败，8 秒后自动重试（第 " + retryCount + " 次，可能需要开 VPN 访问币安）";
+              if (retryTimer) clearTimeout(retryTimer);
+              retryTimer = setTimeout(function () { if (!busy) refresh(); }, 8000);
+            } else {
+              els.err.textContent = "数据获取失败，可能需要开 VPN 访问币安";
+            }
           } finally {
             busy = false;
             els.bar.classList.remove("x-loading");
@@ -706,6 +715,10 @@
           els.countdown.textContent = "下次刷新 " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
         }
         els.btn.addEventListener("click", function () { if (!busy) { schedule(); refresh(); } });
+        // 每次打开 / 回到页面自动刷新：数据超过 1 分钟就重新拉
+        function refreshIfStale() { if (!busy && Date.now() - lastOkAt > 60000) { schedule(); refresh(); } }
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshIfStale(); });
+        window.addEventListener("pageshow", refreshIfStale);
         setInterval(tick, 1000);
         schedule();
         tick();
