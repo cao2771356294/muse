@@ -602,25 +602,54 @@
           }
           var probe = list.filter(function (e) { return e.sym === "BTC"; })[0];
           var probeSym = probe ? probe.t.symbol : "BTCUSDT";
-          var mode = null, pv = null;
-          // 1) oi.json written hourly by GitHub Actions (same origin, no CORS issue)
-          try {
-            var fj = await getJSON("oi.json?t=" + Date.now(), 8000);
+          var mode = null, pv = null, fj = null;
+          // 1) oi.json（GitHub Actions 写，同源无 CORS）：有今日0点 base 就打开页面时实时算
+          try { fj = await getJSON("oi.json?t=" + Date.now(), 8000); } catch (err) {}
+          if (cyc !== cycle) return;
+          if (fj && fj.base && fj.mid === bjMidnight()) {
+            var okLive = false;
+            await Promise.all(list.map(function (e) {
+              var base = +fj.base[e.t.symbol];
+              if (!base || !isFinite(base)) {
+                var v0 = fj.oi ? fj.oi[e.t.symbol] : null;
+                apply(e, v0 == null ? null : +v0);
+                return Promise.resolve();
+              }
+              return limit(function () {
+                return getJSON("https://www.binance.com/fapi/v1/openInterest?symbol=" + encodeURIComponent(e.t.symbol), 8000);
+              }).then(function (r) {
+                var cur = +r.openInterest;
+                if (isFinite(cur) && cur > 0) { okLive = true; apply(e, (cur / base - 1) * 100); }
+                else { var v1 = fj.oi ? fj.oi[e.t.symbol] : null; apply(e, v1 == null ? null : +v1); }
+              }, function () {
+                var v2 = fj.oi ? fj.oi[e.t.symbol] : null;
+                apply(e, v2 == null ? null : +v2);
+              });
+            }));
             if (cyc !== cycle) return;
-            if (fj && fj.oi && Date.now() - fj.updated < 3 * 3600000) {
-              oiNote.hidden = true;
-              list.forEach(function (e) { var v = fj.oi[e.t.symbol]; apply(e, v == null ? null : +v); });
-              return;
-            }
-          } catch (err) {}
+            oiNote.hidden = okLive;
+            if (okLive) return;
+          }
+          if (fj && fj.oi && Date.now() - fj.updated < 3 * 3600000) {
+            oiNote.hidden = true;
+            list.forEach(function (e) { var v = fj.oi[e.t.symbol]; apply(e, v == null ? null : +v); });
+            return;
+          }
           try { pv = await fetchOI("fapi", probeSym); if (pv != null) mode = "fapi"; } catch (err) {}
           if (!mode) {
             try { pv = await fetchOI("bapi", probeSym); if (pv != null) mode = "bapi"; } catch (err) {}
           }
           if (cyc !== cycle) return;
           if (!mode) {
-            oiNote.hidden = false;
-            list.forEach(function (e) { apply(e, null); });
+            // 实时和历史都读不到时，至少显示 oi.json 里最后一次的持仓变化，别留空
+            if (fj && fj.oi) {
+              oiNote.textContent = "持仓今日：显示的是最后一次更新的数据，实时持仓暂时读不到";
+              oiNote.hidden = false;
+              list.forEach(function (e) { var v = fj.oi[e.t.symbol]; apply(e, v == null ? null : +v); });
+            } else {
+              oiNote.hidden = false;
+              list.forEach(function (e) { apply(e, null); });
+            }
             return;
           }
           oiNote.hidden = true;

@@ -29,13 +29,16 @@ def oi(sym):
     try:
         d = get(f"/futures/data/openInterestHist?symbol={sym}&period=15m&startTime={MID}&limit=200")
         f, l = float(d[0]["sumOpenInterest"]), float(d[-1]["sumOpenInterest"])
-        return sym, round((l / f - 1) * 100, 2) if f > 0 else None
+        return sym, (round((l / f - 1) * 100, 2) if f > 0 else None), (f if f > 0 else None)
     except Exception:
-        return sym, None
+        return sym, None, None
 
 with ThreadPoolExecutor(8) as ex:
-    res = dict(ex.map(oi, syms))
+    rows = list(ex.map(oi, syms))
 
-out = {"updated": int(time.time() * 1000), "oi": {k: v for k, v in res.items() if v is not None}}
+# base = 今日北京0点持仓量绝对值，页面打开时用现价持仓 / base - 1 实时算今日变化，不用等定时任务
+out = {"updated": int(time.time() * 1000), "mid": MID,
+       "oi": {k: v for k, v, b in rows if v is not None},
+       "base": {k: b for k, v, b in rows if b is not None}}
 json.dump(out, open("oi.json", "w"), separators=(",", ":"))
 print(len(out["oi"]), "symbols")
